@@ -2,7 +2,7 @@
  * Name:        svmisc.c
  * Description: Miscellaneous data structures.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0306170948D1112260853L01083
+ * File ID:     0306170948D1112260853L01082
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -39,8 +39,7 @@ void svPrintVersion(void)
 	printf("%s\n", "There is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.");
 }
 
-/* Attention:     This Is An Internal Function. No Interface for Library Users.
- * Function name: stdiv
+/* Function name: stdiv
  * Description:   Compute a quotient that truncates toward 0 and the corresponding remainder.
  * Parameters:
  *  numerator Numerator.

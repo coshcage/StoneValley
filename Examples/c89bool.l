@@ -75,7 +75,7 @@ char * ConvertStringBoolean(char * str)
 	p = strstr(str, "bool");
 	
 	if (NULL != p)
-		memcpy(p, COMPATIBLE_BOOL, 4);
+		memcpy(p, COMPATIBLE_BOOL, strlen(COMPATIBLE_BOOL));
 	
 	return str;
 }

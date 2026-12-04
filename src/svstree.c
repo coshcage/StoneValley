@@ -2,7 +2,7 @@
  * Name:        svstree.c
  * Description: Search trees.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0809171737I1204260927L02611
+ * File ID:     0809171737I1204261820L02664
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -898,25 +898,25 @@ P_RBTNODE treCopyRBT(P_RBTNODE proot, size_t size)
 void _treRBRotate(P_RBT prbt, P_RBTNODE x, bool bright)
 {
 	REGISTER P_RBTNODE y;
-	
+
 	y = prbtchild(x)[(size_t) ! bright];
-	
+
 	if (NULL != y)
 	{
 		prbtchild(x)[(size_t) ! bright] = prbtchild(y)[(size_t) bright];
-		
+
 		if (NULL != prbtchild(y)[(size_t) bright])
 			prbtparent(prbtchild(y)[(size_t) bright]) = x;
-		
+
 		prbtparent(y) = prbtparent(x);
-		
+
 		if (NULL == prbtparent(x))
 			*prbt = y;
 		else if (x == prbtchild(prbtparent(x))[(size_t) bright])
 			prbtchild(prbtparent(x))[(size_t) bright] = y;
 		else
 			prbtchild(prbtparent(x))[(size_t) ! bright] = y;
-		
+
 		prbtchild(y)[(size_t) bright] = x;
 		prbtparent(x) = y;
 	}
@@ -934,7 +934,7 @@ void _treRBRotate(P_RBT prbt, P_RBTNODE x, bool bright)
 void _treRBInsertFixupPuppet(P_RBT prbt, P_RBTNODE z, bool bright)
 {
 	REGISTER P_RBTNODE y = prbtchild(prbtparent(prbtparent(z)))[(size_t) bright];
-			
+
 	if (NULL != y && RED == _NODE_COLOR(y, const RBTColor))
 	{	/* Case 1. */
 		_NODE_COLOR(prbtparent(z), RBTColor) = BLACK;
@@ -949,11 +949,11 @@ void _treRBInsertFixupPuppet(P_RBT prbt, P_RBTNODE z, bool bright)
 			z = prbtparent(z);
 			_treRBRotate(prbt, z, ! bright);
 		}
-		
+
 		/* Case 3. */
 		_NODE_COLOR(prbtparent(z), RBTColor) = BLACK;
 		_NODE_COLOR(prbtparent(prbtparent(z)), RBTColor) = RED;
-		
+
 		_treRBRotate(prbt, prbtparent(prbtparent(z)), bright);
 	}
 }
@@ -999,26 +999,26 @@ void treInsertRBT(P_RBT prbt, const void * pitem, size_t size, CBF_COMPARE cbfcm
 	REGISTER P_RBTNODE y = NULL;
 	REGISTER P_RBTNODE x = *prbt;
 	REGISTER P_RBTNODE z = treCreateRBTNode(pitem, size, RED, NULL);
-	
+
 	while (NULL != x)
 	{
 		y = x;
-		
+
 		if (cbfcmp(z->bstn.knot.pdata, x->bstn.knot.pdata) < 0)
 			x = prbtchild(x)[LEFT];
 		else
 			x = prbtchild(x)[RIGHT];
 	}
-	
+
 	prbtparent(z) = y;
-	
+
 	if (NULL == y)
 		*prbt = z;
 	else if (cbfcmp(z->bstn.knot.pdata, y->bstn.knot.pdata) < 0)
 		prbtchild(y)[LEFT] = z;
 	else
 		prbtchild(y)[RIGHT] = z;
-	
+
 	_treRBInsertFixup(prbt, z);
 }
 
@@ -1057,9 +1057,9 @@ void _treRBDeleteFixup(P_RBT prbt, P_RBTNODE x)
 	{
 		REGISTER P_RBTNODE w;
 		REGISTER size_t dir = BOOLIZE(x != prbtchild(prbtparent(x))[LEFT]);
-		
+
 		w = prbtchild(prbtparent(x))[! dir];
-		
+
 		if (RED == _NODE_COLOR(w, const RBTColor))
 		{
 			_NODE_COLOR(w, RBTColor) = BLACK;
@@ -1079,14 +1079,14 @@ void _treRBDeleteFixup(P_RBT prbt, P_RBTNODE x)
 			_treRBRotate(prbt, w, RIGHT);
 			w = prbtchild(prbtparent(x))[! dir];
 		}
-		
+
 		_NODE_COLOR(w, RBTColor) = _NODE_COLOR(prbtparent(x), const RBTColor);
 		_NODE_COLOR(prbtparent(x), RBTColor) = BLACK;
 		_NODE_COLOR(prbtchild(w)[! dir], RBTColor) = BLACK;
 		_treRBRotate(prbt, prbtparent(x), LEFT);
 		x = *prbt;
 	}
-	
+
 	if (NULL != x)
 		_NODE_COLOR(x, RBTColor) = BLACK;
 }
@@ -1111,7 +1111,7 @@ void treRemoveRBT(P_RBT prbt, const void * pitem, CBF_COMPARE cbfcmp)
 		REGISTER P_RBTNODE x;
 		REGISTER P_RBTNODE y = z;
 		REGISTER RBTColor yorigcol = _NODE_COLOR(y, const RBTColor);
-		
+
 		if (NULL == prbtchild(z)[LEFT])
 		{
 			x = prbtchild(z)[RIGHT];
@@ -1128,10 +1128,10 @@ void treRemoveRBT(P_RBT prbt, const void * pitem, CBF_COMPARE cbfcmp)
 			while (NULL != prbtchild(a)[RIGHT])
 				a = prbtchild(a)[RIGHT];
 			y = a;
-			
+
 			yorigcol = _NODE_COLOR(y, const RBTColor);
 			x = prbtchild(y)[RIGHT];
-			
+
 			if (prbtparent(y) == z)
 				prbtparent(x) = y;
 			else
@@ -1140,15 +1140,15 @@ void treRemoveRBT(P_RBT prbt, const void * pitem, CBF_COMPARE cbfcmp)
 				prbtchild(y)[RIGHT] = prbtchild(z)[RIGHT];
 				prbtparent(prbtchild(y)[RIGHT]) = y;
 			}
-			
+
 			_treRBTransplant(prbt, z, y);
 			prbtchild(x)[LEFT] = prbtchild(z)[LEFT];
 			prbtparent(prbtchild(y)[LEFT]) = y;
 			_NODE_COLOR(y, RBTColor) = _NODE_COLOR(z, const RBTColor);
 		}
-		
+
 		treDeleteRBTNode(z);
-		
+
 		if (BLACK == yorigcol)
 			_treRBDeleteFixup(prbt, x);
 	}
@@ -1169,8 +1169,6 @@ typedef struct _st_BPT_KEY_INFO {
 } _BPT_KEY_INFO, * _P_BPT_KEY_INFO;
 
 /* File-scope function declarations go here. */
-P_BPTNODE        _treGetParentBPTNode_O       (P_BPTNODE        pnode);
-P_BPTNODE        _treGetNextBPTNode_O         (P_BPTNODE        pnode);
 bool             _treIsLeafBPTNode_O          (P_BPTNODE        pnode);
 void             _treFreeBPTPuppet            (P_QUEUE_L        pquelx,  P_QUEUE_L    pquely);
 P_BPTNODE        _treLocateKeyChainHeaderBPT  (P_BPT            pbpt);
@@ -1222,7 +1220,7 @@ void treFreeBPTNode_O(P_BPTNODE pnode)
  * Description:   Dynamically allocate a node of B-plus indexing tree.
  * Parameters:
  *     parent Pointer to parent node. Set to NULL to omit it or represent a root node.
- *      pnext Pointer to the next node in key chain. Set to NULL to omit it.
+ *      pnext Pointer to the next node in key chain. Set to NULL to omit this parameter.
  * Return value:  Pointer to the new allocated node.
  *                If function could not create a node, it would return NULL.
  */
@@ -1554,7 +1552,7 @@ _P_BPT_KEY_INFO _treInsertKeyIntoArrayBPT(P_BPTNODE pnode, const void * pkey, P_
  * Parameters:
  *       pnew Pointer to a new node after pnode in key chain.
  *       pold Pointer to the node that you want to split.
- *     degree Degree of B-plus tree.
+ *     degree Degree of a B-plus tree.
  *            The value of degree shall be greater than or equal to 3.
  * Return value:  true  Splitting succeeded.
  *                false Splitting failed.
@@ -1581,10 +1579,10 @@ bool _treSplitArrayInLeafBPT(P_BPTNODE pnew, P_BPTNODE pold, const size_t degree
  * Function name: _treSplitArrayInNodeBPT
  * Description:   Split array in an internal node by degree.
  * Parameters:
- *       pbki Pointer to a valid _BPT_KEY_INFO structure.
+ *       pbki Output a valid _BPT_KEY_INFO structure through a pointer.
  *       pnew Pointer to a new node after pnode in key chain.
  *       pold Pointer to the node that you want to split.
- *     degree Degree of B-plus tree.
+ *     degree Degree of a B-plus tree.
  *            Value of degree shall be greater than or equal to 3.
  * Return value:  true  Splitting succeeded.
  *                false Splitting failed.
@@ -1720,14 +1718,16 @@ bool treInsertBPT(P_BPT pbpt, const size_t degree, const void * pkey, CBF_COMPAR
 
 				/* Create a new parent. */
 				if (NULL == parent)
-				{	/* Root is a leaf. */
-					if (NULL == (parent = treCreateBPTNode(parent, NULL)))
+				{
+					if (NULL == (parent = treCreateBPTNode(parent, NULL))) /* Root is a leaf. */
 						return false;
 
 					/* Alter the root node of tree. */
 					*pbpt = parent;
+
 					/* Alter children's parent node. */
 					pnew->parent = pnode->parent = parent;
+
 					/* Alter parent's header child node. */
 					parent->phead = pnode;
 				}
@@ -1769,7 +1769,7 @@ bool _treMakeKeyChainBPT(P_QUEUE_L pquel, P_BPTNODE * pprev, PUCHAR * ppkeys[], 
 		if (NULL == pnew)
 			return true; /* Allocation failure. */
 
-		/* Initialize the array in pnew with num elements. */
+		/* Initialize the array in node pnew with num elements. */
 		if (NULL == (pki = (_P_BPT_KEY_INFO) strInitArrayZ(&pnew->keyarr, num, sizeof(_BPT_KEY_INFO))))
 			return true; /* Allocation failure. */
 		else
@@ -1781,8 +1781,10 @@ bool _treMakeKeyChainBPT(P_QUEUE_L pquel, P_BPTNODE * pprev, PUCHAR * ppkeys[], 
 				++(*ppkeys);
 				++pki;
 			}
+
 			if (NULL != *pprev)
 				(*pprev)->pnext = pnew;
+
 			*pprev = pnew;
 			return ! queInsertL(pquel, &pnew, sizeof(P_BPTNODE));
 		}
@@ -1797,7 +1799,7 @@ bool _treMakeKeyChainBPT(P_QUEUE_L pquel, P_BPTNODE * pprev, PUCHAR * ppkeys[], 
  *     degree Degree of the B-plus indexing tree.
  *            The value of degree shall be greater than or equal to 3.
  *      pkeys Pointer to an array that contains key pointers in sorted and increasing order.
- *            Each key pointer in this array should be converted into (PUCHAR).
+ *            Each key pointer in this array should be converted into (PUCHAR) type.
  *        num Length of the key pointer array.
  * Return value:  true  Loading succeeded.
  *                false Loading failed.
@@ -1878,7 +1880,7 @@ bool treBulkLoadBPT(P_BPT pbpt, const size_t degree, PUCHAR pkeys[], size_t num)
 		while (! queIsEmptyL(pqa))
 		{
 			REGISTER _P_BPT_KEY_INFO pki;
-			
+
 			if (1 == i)
 			{
 				/* Dequeue the only last item and make it as the root of the tree. */
@@ -1924,7 +1926,7 @@ bool treBulkLoadBPT(P_BPT pbpt, const size_t degree, PUCHAR pkeys[], size_t num)
 				pki->pkey = ((_P_BPT_KEY_INFO)pnode->keyarr.pdata)->pkey;
 				pnode->parent = pnew;
 			}
-			
+
 			/* Insert new created node into the second queue. */
 			{ queInsertL(pqb, &pnew, sizeof(P_BPTNODE)); ++j; }
 
@@ -1962,12 +1964,13 @@ Lbl_Allocation_Failure:
 
 /* Attention:     This Is An Internal Function. No Interface for Library Users.
  * Function name: _treGetSiblingNodeBPT
- * Description:   Get the sibling of a node.
+ * Description:   Get the sibling of a B-plus tree node.
  * Parameters:
  *      pnode Pointer to a node in B-plus tree.
  *     bright true  Get the right sibling of pnode.
  *            false Get the left sibling of pnode.
  * Return value:  Pointer to the sibling of pnode.
+ *                NULL return value indicates no sibling for pnode.
  * Caution:       Address of pnode Must Be Allocated first.
  */
 P_BPTNODE _treGetSiblingNodeBPT(P_BPTNODE pnode, bool bright)
@@ -2034,7 +2037,7 @@ void _treRightRedistributeNodesBPT(P_BPTNODE pnode, P_BPTNODE psibr)
 
 	/* Reallocate memory spaces for array in pnode. */
 	strResizeArrayZ(parrz1, strLevelArrayZ(parrz1) + 1, sizeof(_BPT_KEY_INFO));
-	
+
 	/* Locate sibling entry in parent. */
 	for (i = 0; i < strLevelArrayZ(parrz0); ++i)
 	{
@@ -2088,7 +2091,7 @@ void _treMergeNodesBPT(P_BPT pbpt, P_BPTNODE * ppnode, P_BPTNODE psib, P_BPTNODE
 				break;
 		}
 
-		/* Rewind i if it exceeds the range of array, in this case, pnode is its parent's phead. */
+		/* Rewind index if it exceeds the range of array, in this case, pnode is its parent's phead. */
 		if (strLevelArrayZ(parrz0) == i)
 			i = 0;
 
@@ -2132,12 +2135,12 @@ void _treMergeNodesBPT(P_BPT pbpt, P_BPTNODE * ppnode, P_BPTNODE psib, P_BPTNODE
 			/* Copy entire key array in pnode to sibling. */
 			memcpy((_P_BPT_KEY_INFO)parrz2->pdata + (strLevelArrayZ(parrz2) - strLevelArrayZ(parrz1)), parrz1->pdata, sizeof(_BPT_KEY_INFO) * strLevelArrayZ(parrz1));
 		}
-	
+
 		if (strLevelArrayZ(parrz0) > 1)
 		{
 			/* Left shift key value in parent. */
 			memcpy(&i[(_P_BPT_KEY_INFO)parrz0->pdata], &(i + 1)[(_P_BPT_KEY_INFO)parrz0->pdata], sizeof(_BPT_KEY_INFO) * (strLevelArrayZ(parrz0) - 1 - i));
-		
+
 			/* Shrink the key array in parent. */
 			strResizeArrayZ(parrz0, strLevelArrayZ(parrz0) - 1, sizeof(_BPT_KEY_INFO));
 		}
@@ -2186,7 +2189,7 @@ size_t _treRemoveKeyFromArrayBPT(P_BPTNODE pnode, const void * pkey, CBF_COMPARE
 
 	if (l > -1)
 	{
-		if (0 == cbfcmp(pkey, (p + l)->pkey))
+		if (0 == cbfcmp(pkey, (p + l)->pkey)) /* Make sure l leads the correct key that we want to remove. */
 		{
 			strRemoveItemArrayZ(&pnode->keyarr, sizeof(_BPT_KEY_INFO), l, true);
 			return (size_t)(l + 1);
@@ -2230,8 +2233,10 @@ bool _treBPTRemovePuppet(P_BPT pbpt, P_BPTNODE pnode, const size_t hdeg, const v
 		}
 	}
 	else if (0 == (i = _treRemoveKeyFromArrayBPT(pnode, pkey, cbfcmp))) /* Remove the entry. */
+	{
 		return false; /* Removal failure. */
-	else if (strLevelArrayZ(&pnode->keyarr) < hdeg && pnode != *pbpt) /* pnode has fewer keys than hdeg in its array. */
+	}
+	else if (strLevelArrayZ(&pnode->keyarr) < hdeg && pnode != *pbpt) /* pnode has fewer number of keys than hdeg in its array. */
 	{
 		P_BPTNODE psibl = NULL, psibr = NULL;
 
@@ -2249,7 +2254,9 @@ bool _treBPTRemovePuppet(P_BPT pbpt, P_BPTNODE pnode, const size_t hdeg, const v
 
 		/* Borrow a key from sibling node when the sibling has more than a half degree number of keys. */
 		if (NULL != psibr && strLevelArrayZ(&psibr->keyarr) > hdeg)
+		{
 			_treRightRedistributeNodesBPT(pnode, psibr);
+		}
 		else /* Merge node and its sibling if the sibling has less than a half degree number of keys. */
 		{
 			if (NULL != psibr && strLevelArrayZ(&psibr->keyarr) <= hdeg)
@@ -2289,7 +2296,7 @@ bool treRemoveBPT(P_BPT pbpt, const size_t degree, const void * pkey, CBF_COMPAR
 {
 	if (NULL != *pbpt) /* Remove a key when the tree is not empty. */
 	{
-		P_BPTNODE pnode;
+		REGISTER P_BPTNODE pnode;
 		if (NULL != (pnode = _treLocateKeyInLeafBPT(pbpt, pkey, cbfcmp)))
 			return _treBPTRemovePuppet(pbpt, pnode, degree >> 1, pkey, cbfcmp);
 	}
@@ -2337,13 +2344,16 @@ void _treFreeTrieNode(P_TRIE_A ptrie, size_t size)
 	if (NULL != *ptrie)
 	{
 		REGISTER size_t i;
+		REGISTER P_TRIE_A pt;
 		REGISTER PUCHAR pdat = (*ptrie)->pdata;
+
 		for (i = 0; i < strLevelArrayZ(*ptrie); ++i, pdat += _ELESIZ(size))
 		{
-			P_TRIE_A pt = (P_TRIE_A) (pdat + size);
+			pt = (P_TRIE_A) (pdat + size);
 			if (NULL != *pt)
 				_treFreeTrieNode(pt, size);
 		}
+
 		strDeleteArrayZ(*ptrie);
 	}
 }
@@ -2372,8 +2382,10 @@ void treFreeTrieA_O(P_TRIE_A ptrie, size_t size)
 P_TRIE_A treCreateTrieA(void)
 {
 	REGISTER P_TRIE_A ptrie = (P_TRIE_A) malloc(sizeof(TRIE_A));
+
 	if (NULL != ptrie)
 		treInitTrieA(ptrie);
+
 	return ptrie;
 }
 
@@ -2406,29 +2418,46 @@ void treDeleteTrieA_O(P_TRIE_A ptrie, size_t size)
  * Return value:  Pointer to the value that contains vapdx stored in a trie.
  *                If this function returned value NULL, it should indicate that the string pstr pointed cannot be found in trie.
  * Caution:       ptrie must be allocated first.
- * Tip:           The following codes may give you an example for the usage of tries:
- *                const char ptip[] = "lynx"; size_t apdx = (size_t)ptip; P_TRIE_A pt = treCreateTrieA();
- *                treInsertTrieA(pt, "cat", strlen("cat"), sizeof(char), apdx, cbfcmp);
- *                apdx = *treSearchTrieA(pt, "cat", strlen("cat"), sizeof(char), cbfcmp);
- *                printf("%s\n", (const char *)apdx); treDeleteTrieA(pt, sizeof(char));
+ * Usage:         <test.c>
+ *                #include <stdio.h>
+ *                #include <wchar.h>
+ *                #include "svtree.h"
+ *                const wchar_t ptip[] = L"lynx";
+ *                int cbfcmp(const void * px, const void * py) {
+ *                    return (int)*(wchar_t *)px - (int)*(wchar_t *)py;
+ *                }
+ *                int main() {
+ *                    size_t apdx = (size_t)ptip;
+ *                    P_TRIE_A pt = treCreateTrieA();
+ *                    treInsertTrieA(pt, L"cat", wcslen(L"cat"), sizeof(wchar_t), apdx, cbfcmp);
+ *                    wprintf(L"%p\n", (void *)treSearchTrieA(pt, L"dog", wcslen(L"dog"), sizeof(wchar_t), cbfcmp)); // Print NULL pointer.
+ *                    apdx = *treSearchTrieA(pt, L"cat", wcslen(L"cat"), sizeof(wchar_t), cbfcmp);
+ *                    wprintf(L"%ls.\n", (wchar_t *)apdx); // Print lynx.
+ *                    treDeleteTrieA(pt, sizeof(wchar_t));
+ *                    return 0;
+ *                }
  */
 size_t * treSearchTrieA(P_TRIE_A ptrie, const void * pstr, size_t num, size_t size, CBF_COMPARE cbfcmp)
 {
 	if (SV_ASSERT(0 != num && 0 != size))
 	{
 		REGISTER PUCHAR pbase = (PUCHAR) pstr;
+
 		while (NULL != *ptrie && 0 != num)
 		{
 			REGISTER PUCHAR pdat;
+
 			if (NULL == (pdat = (PUCHAR) strBinarySearchArrayZ(*ptrie, pbase, _ELESIZ(size), cbfcmp)))
 				return NULL;
+
 			ptrie = (P_TRIE_A) &pdat[size];
 			--num;
 			pbase += size;
 		}
-		if (0 == num) /* Searching reaches at the end of string. */
-			if (BOOLIZE(*((size_t *) &(sizeof(TRIE_A) + sizeof(size_t) + sizeof(size_t))[(PUCHAR) ptrie])))
-				return ((size_t *) &(sizeof(TRIE_A) + sizeof(size_t))[(PUCHAR) ptrie]);
+		
+		/* Searching reaches at the end of string. */
+		if (0 == num && BOOLIZE(*((size_t *) &(sizeof(TRIE_A) + sizeof(size_t) + sizeof(size_t))[(PUCHAR) ptrie])))
+			return ((size_t *) &(sizeof(TRIE_A) + sizeof(size_t))[(PUCHAR) ptrie]);
 	}
 	return NULL;
 }
@@ -2451,12 +2480,14 @@ size_t * treSearchTrieA(P_TRIE_A ptrie, const void * pstr, size_t num, size_t si
  *                Value vapdx that stored with a string in trie will be replaced if users insert the same string repeatedly.
  * Tip:           Inserting the same string in multiple times is allowed for this trie implementation;
  *                Then deletion of the same string needs to be perform on the same trie in the same times.
+ *                Please refer to the comment of function treSearchTrieA to find a usage of tries.
  */
 bool treInsertTrieA(P_TRIE_A ptrie, const void * pstr, size_t num, size_t size, size_t vapdx, CBF_COMPARE cbfcmp)
 {
 	REGISTER size_t j;
 	REGISTER PUCHAR pdat;
 	REGISTER PUCHAR pbase = (PUCHAR) pstr;
+
 	for (j = 0; j < num; ++j, pbase += size, ptrie = (P_TRIE_A) &pdat[size])
 	{
 		if (NULL != *ptrie)
@@ -2481,13 +2512,17 @@ bool treInsertTrieA(P_TRIE_A ptrie, const void * pstr, size_t num, size_t size, 
 					EBS_LST_LE
 				);
 				REGISTER size_t i = NULL == p ? 0 : (size_t)svIndexOf((*ptrie)->pdata, p, _ELESIZ(size)) + 1;
+
 				if (NULL == strResizeArrayZ(*ptrie, strLevelArrayZ(*ptrie) + 1, _ELESIZ(size)))
+				{
 					return false; /* Allocation failure. */
+				}
 				else
-				{	/* Insert new item. */
+				{
+					/* Insert new item. */
 					pdat = (PUCHAR)memcpy
-					(	/* Leave spaces to the new element. */
-						(PUCHAR)memmove
+					(
+						(PUCHAR)memmove /* Leave spaces to the new element. */
 						(
 							(*ptrie)->pdata + (i + 1) * _ELESIZ(size),
 							(*ptrie)->pdata + i * _ELESIZ(size),
@@ -2506,16 +2541,20 @@ bool treInsertTrieA(P_TRIE_A ptrie, const void * pstr, size_t num, size_t size, 
 			else
 				pdat = (PUCHAR) memcpy((*ptrie)->pdata, pbase, size);
 		}
+
 		/* Initialize new block. */
 		*(P_TRIE_A)  &pdat[size] = NULL; /* pnext. */
 		*(size_t *)  &pdat[size + sizeof(TRIE_A)] = 1; /* Reference counter. */
 		*((size_t *) &pdat[size + sizeof(TRIE_A) + sizeof(size_t)]) = 0; /* Appendix. */
 		*((size_t *) &pdat[size + sizeof(TRIE_A) + sizeof(size_t) + sizeof(size_t)]) = false; /* Flag. */
 	}
+
 	/* Bypass reference counter and assign appendix onto the right position. */
 	*((size_t *) &(sizeof(TRIE_A) + sizeof(size_t))[(PUCHAR) ptrie]) = vapdx;
+
 	/* Set the flag on the tail of string in trie into valid. */
 	*((size_t *) &(sizeof(TRIE_A) + sizeof(size_t) + sizeof(size_t))[(PUCHAR) ptrie]) = true;
+
 	return true;
 }
 
@@ -2532,6 +2571,7 @@ bool treInsertTrieA(P_TRIE_A ptrie, const void * pstr, size_t num, size_t size, 
  * Return value:  true  Removal succeeded.
  *                false Removal failed.
  * Caution:       ptrie must be allocated first.
+ * Tip:           Please refer to the comment of function treSearchTrieA to find a usage of tries.
  */
 bool treRemoveTrieA(P_TRIE_A ptrie, const void * pstr, size_t num, size_t size, CBF_COMPARE cbfcmp)
 {
@@ -2539,23 +2579,28 @@ bool treRemoveTrieA(P_TRIE_A ptrie, const void * pstr, size_t num, size_t size, 
 	P_STACK_L pstk; /* Stores every data to be erased. */
 	const P_TRIE_A pot = ptrie; /* Stores the original header of trie. */
 	REGISTER PUCHAR pbase = (PUCHAR) pstr;
-	/* In the following structure, pdat is the pointer that leads data in array (*trie). */
-	struct { TRIE_A trie; PUCHAR pdat; } eleset;
+	struct { TRIE_A trie; PUCHAR pdat; } eleset; /* In the left structure, pdat is the pointer that leads data in array (*trie). */
+
 	if ((0 == num || 0 == size) || NULL == (pstk = stkCreateL()))
 		return false; /* Allocation failure. */
+
 	/* Traverse trie to pick elements that to be deleted into a stack. */
 	while (NULL != *ptrie && 0 != num)
 	{
 		REGISTER PUCHAR pdat = (PUCHAR) strBinarySearchArrayZ(*ptrie, pbase, _ELESIZ(size), cbfcmp);
 		if (NULL == pdat)
+		{
 			goto Lbl_Clear;
+		}
 		else
 		{
 			eleset.trie = *ptrie;
 			eleset.pdat = pdat;
+
 			if (NULL == stkPushL(pstk, &eleset, sizeof(eleset)))
 				goto Lbl_Clear;
 		}
+
 		ptrie = (P_TRIE_A) &pdat[size];
 		--num;
 		pbase += size;
@@ -2564,21 +2609,27 @@ bool treRemoveTrieA(P_TRIE_A ptrie, const void * pstr, size_t num, size_t size, 
 	{
 		size_t * pflag = ((size_t *) &(sizeof(TRIE_A) + sizeof(size_t) + sizeof(size_t))[(PUCHAR) ptrie]);
 		if (! (*pflag)) /* Avoid to delete a found sub string. false == *pflag */
+		{
 			goto Lbl_Clear;
+		}
 		else
 		{
-			REGISTER TRIE_A tprev = NULL; /* Previous trie record. */
+			REGISTER TRIE_A tprev = NULL; /* Store the previous trie record. */
 			if (*((size_t *) &(sizeof(TRIE_A))[(PUCHAR) ptrie]) < 2)
 				*pflag = false; /* Unflag. */
+
 			while (! stkIsEmptyL(pstk))
-			{	/* Pop elements to be deleted one by one that previously collected in the stack. */
+			{
+				/* Pop elements to be deleted one by one that previously collected in the stack. */
 				stkPopL(&eleset, sizeof(eleset), pstk);
+
 				/* Erase the previous child pointer in parent node. */
 				if (NULL != tprev)
 				{
 					*(P_TRIE_A)&eleset.pdat[size] = NULL;
 					tprev = NULL;
 				}
+
 				/* Pick an element in array away by reducing reference counter. */
 				if (0 == --*(size_t *)&eleset.pdat[size + sizeof(TRIE_A)])
 				{
@@ -2589,11 +2640,13 @@ bool treRemoveTrieA(P_TRIE_A ptrie, const void * pstr, size_t num, size_t size, 
 						(size_t)svIndexOf(eleset.trie->pdata, eleset.pdat, _ELESIZ(size)),
 						true
 					);
+
 					/* If there are not exist elements in the set, then remove array entity either. */
 					if (0 == strLevelArrayZ(eleset.trie))
 					{
 						tprev = eleset.trie; /* Save a deleted pointer and remove it in its parent later. */
 						strDeleteArrayZ(eleset.trie);
+
 						if (*pot == tprev)
 							*pot = NULL; /* Removal reaches at the root of trie. */
 					}

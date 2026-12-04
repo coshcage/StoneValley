@@ -2,7 +2,7 @@
  * Name:        svstring.h
  * Description: Strings interface.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0306170921Y1113262047L00547
+ * File ID:     0306170921Y1113262047L00548
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -31,7 +31,7 @@
 #define PREV 1
 #define NEXT 0
 
-/* An enumeration of binary search methods and their abbreviations.
+/* An enumeration of binary search method abbreviations.
  * Choose a rational constant as you wish when you are invoking svBinarySearchDispatch.
  */
 typedef enum en_BSearch {
@@ -105,8 +105,9 @@ typedef struct st_MATRIX {
  */
 typedef CBF_COMPARE CBF_ALGEBRA;
 
-/* Definition of indices of functions pointers on matrices.
- * These values could be used to index CBF_ALGEBRA pcbfagb[2] and pcbfagb[5] array.
+/* Definition of indices of algebraic functions pointers on matrices.
+ * These values could be used to either index CBF_ALGEBRA pcbfagb[2] and pcbfagb[5] array
+ * for function strMultiplyMatrix, strInvertMatrix and strStandardMaxSimplexMatrix.
  */
 typedef enum en_MatrixAlgebra {
 	EMA_ADD,
@@ -530,7 +531,7 @@ bool        strFillSparseMatrix            (P_MATRIX     pdest,    P_SPAMAT     
  * |_____________|ARRAY_Z|___bita|
  * |size_t|size_t|__bmask|size_t_|
  * |____ln|___col|size_t_|____num|
- * |_____4|_____5|____num|______3|
+ * |_____4|_____5|____num|______3|  # A Fenwick tree is used to accelerate indexing speed.
  * |LIST_S_______|______1|PUCHAR_|  # Here we have the memory buffer of a Fenwick tree
  * |______ datlst|PUCHAR_|__pdata|  # that resides in the structure of a sparse matrix.
  * |*____________|__pdata|______*->[0x00000001][0x00000002][0x00000001]

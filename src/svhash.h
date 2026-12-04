@@ -85,9 +85,9 @@ size_t     hshCBFHashString (const void * pstr);
  * pdata:
  * [0x0000FFF1][0x00000000][0x00000000] : This is an array that used to store buckets.
  * V                                      A NULL value indicates an empty bucket.
- * [0x0000FFE1][0x0000FFD1]->[0x65]     : This is a NODE_S of a single linked list.
+ * [0x0000FFE1][0x0000FFD1]->'B'        : This is a NODE_S of a single linked list.
  * V pnode      pdata         Real data   A bucket is made of a single linked list.
- * [0x00000000][0x0000FFD2]->[0x66]
+ * [0x00000000][0x0000FFD2]->'E'        : 'B' % 3 == 'E' % 3 == 0;
  *   pnode      pdata         Real data
  * ______________________________________________________________________________
  * # Another diagram illustrates what an open addressing hash table looks like:
@@ -100,8 +100,8 @@ size_t     hshCBFHashString (const void * pstr);
  *   +-This is a Flag.          +These two slots are invalid.
  *     Flag size is determined by macro _FLAG_SIZE in svhash.c
  *     A flag is used to determine whether a slot is valid or not.
- *  ## An open addressing hash table is actually an ARRAY_Z.
- *  ## When function hshRemoveA removes an item from an open addressing hash table, it does not
+ * (#) An open addressing hash table is actually an ARRAY_Z.
+ * (#) When function hshRemoveA removes an item from an open addressing hash table, it does not
  *     replace its content with zero in a slot rather than put the flag of this slot into false.
  *     So that a removal could be fast.
  */

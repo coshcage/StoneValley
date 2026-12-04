@@ -2,7 +2,7 @@
  * Name:        svtree.h
  * Description: Trees interface.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0809171737V1203260616L00640
+ * File ID:     0809171737V1204261844L00641
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -622,11 +622,12 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
  *          |______|keyarr___________|ARRAY_Z__| +>+__BPT_KEY_INFO______
  *          |  type|             name|    value| | |PUCHAR____|P_BPTNODE|
  *          |size_t|______________num|________1| | |pkey______|pchild___|
- * The      |PUCHAR|____________pdata|________*->+ |0x0000FFF0|NULL_____|
- * Data                                             |
- * Array____________________________________<-------+ Fly to data array to index.
- * |Address|0x0000FFF0|0x0000FFF4|0x0000FFF8|
- * |Data___|_________3|_________1|_________2|
+ *          |PUCHAR|____________pdata|________*->+ |0x0000FFF0|NULL_____|
+ * The   ___________________________________________|
+ * Data /                                           Fly to data array to index.
+ * Array____________________________________  Note that this B-plus tree implementation actually stores pointers rather than keys.
+ * |Address|0x0000FFF0|0x0000FFF4|0x0000FFF8| Therefore, keys must be stored in another place in memory typically an array.
+ * |Data___|_________3|_________1|_________2| Furthermore, keys alteration without noticing the B-plus tree can cause this tree fails to index.
  *
  * This is the equivalent B-plus tree to the aforementioned one.
  * You can see that a B-plus tree stores item pointers rather than items.

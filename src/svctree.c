@@ -2,7 +2,7 @@
  * Name:        svctree.c
  * Description: Huffman coding tree.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0914171200J1112261031L00484
+ * File ID:     0914171200J1112261031L00506
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -68,12 +68,14 @@ P_ARRAY_Z _treHFMCreateSymbolTable(const char * str, size_t num)
 	{
 		REGISTER size_t i;
 		REGISTER _P_SMBINF psi = (_P_SMBINF)pt->pdata;
+
 		/* Initialize the symbol table. */
 		for (i = 0; i < _SMB_TBL_LEN; ++i)
 		{
 			(psi + i)->Symbol.name = (UCHART)i;
 			(psi + i)->freq = 0;
 		}
+
 		/* Count symbol frequency. */
 		for (i = 0; i < num; ++i)
 			++(psi + (UCHART)*(str + i))->freq;
@@ -92,12 +94,14 @@ P_ARRAY_Z _treHFMCreateSymbolTable(const char * str, size_t num)
 int _treCBFHFMCompareSymbolFreqInNode(const void * px, const void * py)
 {
 	REGISTER size_t f0, f1;
+
 	f0 = (NULL == (*(P_TNODE_BY *)px)->ppnode[LEFT] && NULL == (*(P_TNODE_BY *)px)->ppnode[RIGHT] ?
 		((_P_HFMNOD) (*(P_TNODE_BY *)px)->pdata)->NodeData.psbinf->freq :
 		((_P_HFMNOD) (*(P_TNODE_BY *)px)->pdata)->NodeData.sbfreq);
 	f1 = (NULL == (*(P_TNODE_BY *)py)->ppnode[LEFT] && NULL == (*(P_TNODE_BY *)py)->ppnode[RIGHT] ?
 		((_P_HFMNOD) (*(P_TNODE_BY *)py)->pdata)->NodeData.psbinf->freq :
 		((_P_HFMNOD) (*(P_TNODE_BY *)py)->pdata)->NodeData.sbfreq);
+
 	if (f0 > f1) return CBF_CMP_GT;
 	if (f0 < f1) return CBF_CMP_LT;
 	return CBF_CMP_EQUAL;
@@ -115,8 +119,8 @@ int _treCBFHFMCompareSymbolFreqInNode(const void * px, const void * py)
 P_TNODE_BY _treHFMBuildHuffmanTree(P_ARRAY_Z stbl)
 {
 	REGISTER size_t i;
-	HEAP_A heap;
-	_HFMNOD hfmnode;
+	HEAP_A     heap;
+	_HFMNOD    hfmnode;
 	P_TNODE_BY pnode;
 	
 	memset(&hfmnode, 0, sizeof(_HFMNOD));
@@ -139,6 +143,7 @@ P_TNODE_BY _treHFMBuildHuffmanTree(P_ARRAY_Z stbl)
 	{
 		P_TNODE_BY pnode1, pnode2, ptemp;
 		REGISTER _P_HFMNOD phnode1, phnode2;
+
 		/* Pop two node pointers from heap. */
 		treRemoveHeapA(&pnode1, &ptemp, sizeof(P_TNODE_BY), &heap, _treCBFHFMCompareSymbolFreqInNode, false);
 		treRemoveHeapA(&pnode2, &ptemp, sizeof(P_TNODE_BY), &heap, _treCBFHFMCompareSymbolFreqInNode, false);
@@ -166,14 +171,17 @@ P_TNODE_BY _treHFMBuildHuffmanTree(P_ARRAY_Z stbl)
 
 		treInsertHeapA(&heap, &ptemp, &pnode1, sizeof(P_TNODE_BY), _treCBFHFMCompareSymbolFreqInNode, false);
 	}
+
 	/* Extract the last node pointer in the heap. */
 	trePeepHeapA(&pnode, sizeof(P_TNODE_BY), &heap);
 	treFreeHeapA(&heap);
 	return pnode;
+
 Lbl_Allocation_Error:
 	while (! treIsEmptyHeapA(&heap))
 	{	/* Treat every pointer in the heap as a tree. */
 		P_TNODE_BY ptemp;
+
 		treRemoveHeapA(&pnode, &ptemp, sizeof(P_TNODE_BY), &heap, _treCBFHFMCompareSymbolFreqInNode, false);
 		treFreeBY(&pnode);
 	}
@@ -192,21 +200,27 @@ Lbl_Allocation_Error:
 int _treCBFHFMFillSymbolTable(void * pitem, size_t param)
 {	/* Current node is an external node. */
 	REGISTER P_TNODE_BY pnode = (P_TNODE_BY)pitem;
+
 	DISUSE(param); /* Disable warning. */
+
 	if (NULL == pnode->ppnode[LEFT] && NULL == pnode->ppnode[RIGHT])
 	{	/* Node is a leaf. */
 		REGISTER P_TNODE_BY parent = ((_P_HFMNOD)pnode->pdata)->parent;
 		REGISTER _P_SMBINF psi = (_P_SMBINF) ((_P_HFMNOD)pnode->pdata)->NodeData.psbinf;
+
 		if (NULL != parent)
 		{	/* Clear frequency. Get ready for bits assigning. */
 			psi->Symbol.bits = 0;
 			psi->Symbol.sgnb = 0;
+
 			while (NULL != parent)
 			{	/* Padding bit one onto value. */
 				if (parent->ppnode[RIGHT] == pnode)
 					psi->Symbol.sgnb |= (size_t) (1 << psi->Symbol.bits);
+
 				/* Increase number of bits. */
 				++psi->Symbol.bits;
+
 				/* Propagate upward to root. */
 				pnode = parent;
 				parent = ((_P_HFMNOD)pnode->pdata)->parent;
@@ -230,8 +244,7 @@ int _treCBFHFMFillSymbolTable(void * pitem, size_t param)
  * Return value:  Please refer to the type definition of CBF_COMPARE in svdef.h.
  */
 int _treCBFHFMCompareSymbolFreq(const void * px, const void * py)
-{
-	/* Sort frequency from high to low. This would speed up retrieving. */
+{	/* Sort frequency from high to low. This would speed up retrieving. */
 	if (((_P_SMBINF)px)->freq < ((_P_SMBINF)py)->freq) return CBF_CMP_GT;
 	if (((_P_SMBINF)px)->freq > ((_P_SMBINF)py)->freq) return CBF_CMP_LT;
 	return CBF_CMP_EQUAL;
@@ -310,7 +323,7 @@ P_ARRAY_Z treCreateHuffmanTable(const char * str, size_t num)
  *                #define STR1 "This is a test, and that is another test."
  *                #define STR2 "This" // A sub string from STR1.
  *                int main() { // Use strlen(STR1) + 1) to ensure that '\0' has been encoded.
- *                    P_ARRAY_Z   pt = treCreateHuffmanTable(STR1, strlen(STR1) + 1);  // Get a symbol table.
+ *                    P_ARRAY_Z   pt = treCreateHuffmanTable(STR1, strlen(STR1) + 1); // Get a symbol table.
  *                    P_BITSTREAM pb = treHuffmanEncode(pt, STR2, strlen(STR2) + 1); // Use the same symbol to encode STR2.
  *                    P_ARRAY_Z   pa = treHuffmanDecode(pt, pb); // Decode from encoded bit stream.
  *                    printf("%s\n", (char *)pa->pdata); // Print This\0
@@ -400,6 +413,7 @@ P_TNODE_BY _treHFMRebuildHuffmanTree(P_ARRAY_Z stbl)
 			{
 				if (NULL == (pnew = strCreateNodeD(&hfmnode, sizeof(_HFMNOD))))
 					goto Lbl_Building_Failed; /* Allocation failure. */
+
 				pnode->ppnode[k] = pnew;
 			}
 
@@ -408,6 +422,7 @@ P_TNODE_BY _treHFMRebuildHuffmanTree(P_ARRAY_Z stbl)
 		pnode = proot;
 	}
 	return proot;
+
 Lbl_Building_Failed:
 	treFreeBY(&proot);
 	return NULL;
@@ -435,6 +450,7 @@ P_ARRAY_Z treHuffmanDecode(P_ARRAY_Z ptable, P_BITSTREAM pbstm)
 		{
 			REGISTER size_t i = 0, j = 0;
 			P_TNODE_BY proot, pnode;
+
 			if (NULL == (pnode = proot = _treHFMRebuildHuffmanTree(ptable)))
 				goto Lbl_Decoding_Failure;
 			for ( ;; )
@@ -454,8 +470,10 @@ P_ARRAY_Z treHuffmanDecode(P_ARRAY_Z ptable, P_BITSTREAM pbstm)
 						++i;
 						continue;
 					}
+
 					if (j >= (strLevelArrayZ(&pbstm->arrz) - 1) * BITSTREAM_BLOCK_BIT + pbstm->nbil)
 						break;
+
 					if (strBitStreamLocate(pbstm, j++))
 						pnode = pnode->ppnode[RIGHT];
 					else
@@ -467,14 +485,18 @@ P_ARRAY_Z treHuffmanDecode(P_ARRAY_Z ptable, P_BITSTREAM pbstm)
 					goto Lbl_Decoding_Failure; /* Can not find symbol. */
 				}
 			}
+
 			if (NULL == strResizeArrayZ(parrzo, i, sizeof(char)))
 			{
 				if (NULL != parrzo)
 					strDeleteArrayZ(parrzo);
+
 				parrzo = NULL; /* Can not resize bit stream. */
 			}
+
 			treFreeBY(&proot);
 			return parrzo;
+
 	Lbl_Decoding_Failure:
 			strDeleteArrayZ(parrzo);
 		}

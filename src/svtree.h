@@ -2,7 +2,7 @@
  * Name:        svtree.h
  * Description: Trees interface.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0809171737V1110260832L00616
+ * File ID:     0809171737V1203260616L00504
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -89,12 +89,6 @@ typedef P_TNODE_HD   HEAP_D;   /* Binary heap tree. */
 typedef P_TNODE_HD * P_HEAP_D; /* Pointer to a binary heap tree. */
 
 #define P2P_TNODE_HD(ptr) ((P_TNODE_HD) (ptr)) /* Cast a pointer to P_TNODE_HD. */
-
-/* Types for in-memory B-plus trees. */
-typedef NODE_D     BPTNODE;
-typedef P_NODE_D   P_BPTNODE;
-typedef P_NODE_D   BPT;
-typedef P_NODE_D * P_BPT;
 
 /* An enumeration for tree traversal methods. */
 typedef enum en_TvsMtd {
@@ -220,20 +214,6 @@ void            treDeleteRBT_O         (P_RBT           prbt);
 P_RBTNODE       treCopyRBT             (P_RBTNODE       proot,   size_t       size);
 void            treInsertRBT           (P_RBT           prbt,    const void * pitem,   size_t       size,    CBF_COMPARE  cbfcmp);
 void            treRemoveRBT           (P_RBT           prbt,    const void * pitem,   CBF_COMPARE  cbfcmp);
-/* Functions for B-plus trees. */
-void *          treInitBPTNode         (P_BPTNODE       pnode,   P_TNODE_BY   parent,  P_TNODE_BY   pnext);
-void            treFreeBPTNode         (P_BPTNODE       pnode);
-P_BPTNODE       treCreateBPTNode       (P_BPTNODE       parent,  P_BPTNODE    pnext);
-void            treDeleteBPTNode       (P_BPTNODE       pnode);
-void            treInitBPT_O           (P_BPT           pbpt);
-void            treFreeBPT             (P_BPT           pbpt);
-P_BPT           treCreateBPT           (void);
-void            treDeleteBPT           (P_BPT           pbpt);
-int             treTraverseKeyBPT      (P_BPT           pbpt,    CBF_TRAVERSE cbftvs, size_t        param);
-void *          treSearchDataBPT       (P_BPT           pbpt,    const void * pkey,   CBF_COMPARE   cbfcmp);
-bool            treInsertBPT           (P_BPT           pbpt,    const size_t degree, const void *  pkey,    CBF_COMPARE  cbfcmp);
-bool            treBulkLoadBPT         (P_BPT           pbpt,    const size_t degree, PUCHAR        pkeys[], size_t       num);
-bool            treRemoveBPT           (P_BPT           pbpt,    const size_t degree, const void *  pkey,    CBF_COMPARE  cbfcmp);
 /* Functions for tries. */
 void            treInitTrieA_O         (P_TRIE_A        ptrie);
 void            treFreeTrieA_O         (P_TRIE_A        ptrie,   size_t       size);
@@ -248,7 +228,7 @@ P_BITSTREAM     treHuffmanEncode       (P_ARRAY_Z       ptable,  const char * st
 P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pbstm);
 
 /* Macros for function inline to accelerate execution speed. */
-/* Functions in svbtree.c. */
+/* Functions in svbytree.c. */
 #define treInitBY_M(ptreb_M) do { \
 	(*(ptreb_M)) = NULL; \
 } while (0)
@@ -313,23 +293,6 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
 	treFreeRBT(prbt_M); \
 	free(prbt_M); \
 } while (0)
-/* Macros for B-plus trees. */
-#define _treInitBPTInfo_M(pbi_M) do { \
-	(pbi_M)->headptr = NULL; \
-	(pbi_M)->keyarr.num = 0; \
-	(pbi_M)->keyarr.pdata = NULL; \
-} while (0)
-#define _treDeleteBPTInfo_M(pbi_M) do { \
-	extern void _treFreeBPTInfo(_P_BPT_INFO pbi); \
-	_treFreeBPTInfo(pbi_M); \
-	free(pbi_M); \
-} while (0)
-#define _treGetParentBPTNode_M(pnode_M) ((pnode_M)->ppnode[PARENTPTR])
-#define _treGetNextBPTNode_M(pnode_M) ((pnode_M)->ppnode[NEXTPTR])
-#define _treIsLeafBPTNode_M(pnode_M) (NULL == ((_P_BPT_INFO) (pnode_M)->pdata)->headptr)
-#define treInitBPT_M(pbpt_M) do { \
-	*(pbpt_M) = NULL; \
-} while (0)
 /* Macros for tries. */
 #define treInitTrieA_M(ptrie_M) do { \
 	*(ptrie_M) = NULL; \
@@ -374,13 +337,6 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
 	#define treDeleteRBTNode     treDeleteRBTNode_O
 	#define treInitRBT           treInitRBT_M
 	#define treDeleteRBT         treDeleteRBT_M
-	/* Macros for B-plus trees. */
-	#define _treInitBPTInfo      _treInitBPTInfo_O
-	#define _treDeleteBPTInfo    _treDeleteBPTInfo_M
-	#define _treGetParentBPTNode _treGetParentBPTNode_M
-	#define _treGetNextBPTNode   _treGetNextBPTNode_M
-	#define _treIsLeafBPTNode    _treIsLeafBPTNode_M
-	#define treInitBPT           treInitBPT_M
 	/* Macros for tries. */
 	#define treInitTrieA         treInitTrieA_M
 	#define treFreeTrieA         treFreeTrieA_O
@@ -413,13 +369,6 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
 	#define treDeleteRBTNode     treDeleteRBTNode_M
 	#define treInitRBT           treInitRBT_M
 	#define treDeleteRBT         treDeleteRBT_M
-	/* Macros for B-plus trees. */
-	#define _treInitBPTInfo      _treInitBPTInfo_M
-	#define _treDeleteBPTInfo    _treDeleteBPTInfo_M
-	#define _treGetParentBPTNode _treGetParentBPTNode_M
-	#define _treGetNextBPTNode   _treGetNextBPTNode_M
-	#define _treIsLeafBPTNode    _treIsLeafBPTNode_M
-	#define treInitBPT           treInitBPT_M
 	/* Macros for tries. */
 	#define treInitTrieA         treInitTrieA_M
 	#define treFreeTrieA         treFreeTrieA_M
@@ -451,13 +400,6 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
 	#define treDeleteRBTNode     treDeleteRBTNode_M
 	#define treInitRBT           treInitRBT_M
 	#define treDeleteRBT         treDeleteRBT_M
-	/* Macros for B-plus trees. */
-	#define _treInitBPTInfo      _treInitBPTInfo_M
-	#define _treDeleteBPTInfo    _treDeleteBPTInfo_O
-	#define _treGetParentBPTNode _treGetParentBPTNode_M
-	#define _treGetNextBPTNode   _treGetNextBPTNode_M
-	#define _treIsLeafBPTNode    _treIsLeafBPTNode_M
-	#define treInitBPT           treInitBPT_M
 	/* Macros for tries. */
 	#define treInitTrieA         treInitTrieA_M
 	#define treFreeTrieA         treFreeTrieA_M
@@ -489,13 +431,6 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
 	#define treDeleteRBTNode     treDeleteRBTNode_O
 	#define treInitRBT           treInitRBT_O
 	#define treDeleteRBT         treDeleteRBT_O
-	/* Macros for B-plus trees. */
-	#define _treInitBPTInfo      _treInitBPTInfo_O
-	#define _treDeleteBPTInfo    _treDeleteBPTInfo_O
-	#define _treGetParentBPTNode _treGetParentBPTNode_O
-	#define _treGetNextBPTNode   _treGetNextBPTNode_O
-	#define _treIsLeafBPTNode    _treIsLeafBPTNode_O
-	#define treInitBPT           treInitBPT_O
 	/* Macros for tries. */
 	#define treInitTrieA         treInitTrieA_O
 	#define treFreeTrieA         treFreeTrieA_O
@@ -565,52 +500,5 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
  *       |UCHART|______________flag|___TRUE| |_"lynx"__|
  *
  * Because it uses reference counters, this trie implementation allows users to insert a same string repeatedly.
- * _______________________________________________________________________________________________________________
- * # A 3 degree B-plus tree in memory.
- *  _P_BPT_  # To understand this diagram,
- * |*______| # consider that you are playing a game,
- *  |        # and each structure is a room and each '*' is a door.
- *  +>+>+>+_BPTNODE___________________________
- *  | | | |___value|_____________name|____size| +>+___BPT_INFO___________
- *  | | | |NULL____|ppnode[PARENTPTR]|P_NODE_D| | |_ARRAY_Z_:keyarr______| +>+__BPT_KEY_INFO______ ____________________
- *  | | | |NULL____|ppnode[NEXTPTR]__|P_NODE_D| | |___size_t|num____|___2| | |PUCHAR____|P_BPTNODE|PUCHAR____|P_BPTNODE|
- *  | | | |size____|name_____________|value___| | |___PUCHAR|pdata__|___*->+ |pkey______|pchild___|pkey______|pchild___|
- *  | | | |PUCHAR__|pdata____________|_______*->+ |P_BPTNODE|headptr|___*|   |0x0000FFF8|*________|0x0000FFF0|*________|
- *  | | ^  _____________________________________________________________|     |          |__________   _______|
- *  | ^ | |                                                                 Fly to data             | |
- *  ^ | | +_BPTNODE___________________________                            array right here.         | |
- *  | | | |___value|_____________name|____size| +>+___BPT_INFO___________                           | |
- *  | | +<-*_______|ppnode[PARENTPTR]|P_NODE_D| | |_ARRAY_Z_:keyarr______| +>+__BPT_KEY_INFO______  | |
- *  | | +<-*_______|ppnode[NEXTPTR]__|P_NODE_D| | |___size_t|num____|___1| | |PUCHAR____|P_BPTNODE| V |
- *  | | | |size____|name_____________|value___| | |___PUCHAR|pdata__|___*->+ |pkey______|pchild___| | V
- *  | | | |PUCHAR__|pdata____________|_______*->+ |P_BPTNODE|headptr|NULL|   |0x0000FFF4|NULL_____| | |
- *  | | V  _________________________________________________________________________________________| |
- *  | | | |                                                 ## Leaf nodes are                        _|
- *  ^ | +>+_BPTNODE___________________________                            nodes with NULL headptr.  |
- *  | |   |___value|_____________name|____size| +>+___BPT_INFO___________                           |
- *  | +<---*_______|ppnode[PARENTPTR]|P_NODE_D| | |_ARRAY_Z_:keyarr______| +>+__BPT_KEY_INFO______  |
- *  |   +<-*_______|ppnode[NEXTPTR]__|P_NODE_D| | |___size_t|num____|___1| | |PUCHAR____|P_BPTNODE| V
- *  |   | |size____|name_____________|value___| | |___PUCHAR|pdata__|___*->+ |pkey______|pchild___| |
- *  |   | |PUCHAR__|pdata____________|_______*->+ |P_BPTNODE|headptr|NULL|   |0x0000FFF8|NULL_____| |
- *  |   V  _________________________________________________________________________________________|
- *  |   | |
- *  |   +>+_BPTNODE___________________________
- *  |     |___value|_____________name|____size| +>+___BPT_INFO___________
- *  +<-----*_______|ppnode[PARENTPTR]|P_NODE_D| | |_ARRAY_Z_:keyarr______| +>+__BPT_KEY_INFO______
- *        |NULL____|ppnode[NEXTPTR]__|P_NODE_D| | |___size_t|num____|___1| | |PUCHAR____|P_BPTNODE|
- * The    |size____|name_____________|value___| | |___PUCHAR|pdata__|___*->+ |pkey______|pchild___|
- * Data   |PUCHAR__|pdata____________|_______*->+ |P_BPTNODE|headptr|NULL|   |0x0000FFF0|NULL_____|
- * Array____________________________________
- * |Address|0x0000FFF0|0x0000FFF4|0x0000FFF8|
- * |Data___|_________3|_________1|_________2|
- *
- * This is the equivalent B-plus tree to the aforementioned one.
- * You can see that a B-plus tree stores item pointers rather than items.
- * Pointers are repeated in both internal nodes and leaves, this is the feature of B-plus trees.
- *      ___
- *     |2|3|
- *   _/  |  \_
- *  |1|>|2|>|3|>(NULL)
- * Leaves nodes are sorted linked list to link items from the smallest one to the biggest one.
  */
 

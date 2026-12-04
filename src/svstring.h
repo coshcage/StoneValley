@@ -329,7 +329,7 @@ bool        strFillSparseMatrix            (P_MATRIX     pdest,    P_SPAMAT     
 )
 #define strSortArrayZ_M(parrz_M, size_M, cbfcmp_M, bstable_M) ((bstable_M) ? \
 	svMergeSort((parrz_M)->pdata, strLevelArrayZ(parrz_M), (size_M), (cbfcmp_M)) : \
-	svQuickSort((parrz_M)->pdata, strLevelArrayZ(parrz_M), (size_M), (cbfcmp_M)); \
+	svQuickSort((parrz_M)->pdata, strLevelArrayZ(parrz_M), (size_M), (cbfcmp_M)) \
 )
 #define strBinarySearchArrayZ_M(parrz_M, pkey_M, size_M, cbfcmp_M) (svBinarySearch((pkey_M), (parrz_M)->pdata, (parrz_M)->num, (size_M), (cbfcmp_M)))
 /* Functions in svlist.c */

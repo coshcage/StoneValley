@@ -2,7 +2,7 @@
  * Name:        svmisc.c
  * Description: Miscellaneous data structures.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0306170948D1112260853L01082
+ * File ID:     0306170948D1202260929L01086
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -822,14 +822,15 @@ void * svBinarySearch(const void * pkey, const void * pbase, size_t num, size_t 
  *            Please refer to the type definition CBF_COMPARE in svdef.h.
  *     method An enumeration indicates the method of searching. Refer to enumeration BSearch at svstring.h so that you can find some amenities.
  *            Assume we have an array: [1,2,3,5,5,5,8,9], and pkey points to a key valued 5.
- *            EBS_1ST_GE [1,2,3,5,5,5,8,9]->index:3
- *                              ^
- *            EBS_LST_LT [1,2,3,5,5,5,8,9]->index:2
- *                            ^
- *            EBS_1ST_GT [1,2,3,5,5,5,8,9]->index:6
- *                                    ^
- *            EBS_LST_LE [1,2,3,5,5,5,8,9]->index:5
- *                                  ^
+ *            EBS_1ST_GE [1,2,3,5,5,5,8,9]->index:3 // The first value in the array that is great than or equal to key.
+ *                        | | | ^ | | | |
+ *            EBS_LST_LT [1,2,3,5,5,5,8,9]->index:2 // The last value in the array that is less than key.
+ *                        | | ^ | | | | |
+ *            EBS_1ST_GT [1,2,3,5,5,5,8,9]->index:6 // The first value in the array that is great than key.
+ *                        | | | | | | ^ |
+ *            EBS_LST_LE [1,2,3,5,5,5,8,9]->index:5 // The last value in the array that is less than or equal to key.
+ *                        | | | | | ^ | |
+ *                index:  0 1 2 3 4 5 6 7
  * Return value:  A pointer to an entry in the array that matches the searching key.
  *                If the value of parameter method does not belong to BSearch
  *                or function cannot find the key, function will return NULL.
@@ -867,14 +868,17 @@ void * svBinarySearch(const void * pkey, const void * pbase, size_t num, size_t 
  *                    p = svBinarySearchDispatch(&k, a, sizeof a / sizeof k, sizeof k,
  *                        svCBFCompareSignedInteger, EBS_1ST_GT);
  *                    ValidateNPrint(a, p, k); // Can not find 10.
+ *                    k = 10;
+ *                    p = svBinarySearchDispatch(&k, a, sizeof a / sizeof k, sizeof k,
+ *                        svCBFCompareSignedInteger, EBS_LST_LE);
+ *                    ValidateNPrint(a, p, k); // Prints 7.
  *                    return 0;
  *                }
  */
 void * svBinarySearchDispatch(const void * pkey, const void * pbase, size_t num, size_t size, CBF_COMPARE cbfcmp, BSearch method)
 {
-	REGISTER ptrdiff_t l = -1, r = (ptrdiff_t)num, s = (ptrdiff_t)size;
+	REGISTER ptrdiff_t l = -1, m, r = (ptrdiff_t)num, s = (ptrdiff_t)size;
 	REGISTER PUCHAR p = (PUCHAR) pbase;
-	REGISTER ptrdiff_t m;
 
 	switch (method)
 	{

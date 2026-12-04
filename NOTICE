@@ -262,7 +262,8 @@ Logs:
 10-16-2026: Library refined. Version 1.3.6.1.
 10-29-2026: Library refined. Version 1.3.6.2.
 11-10-2026: Library refined. Version 1.3.6.3. Heap tree facility has been enriched.
-11-10-2026: Library refined. Version 1.3.6.5. B Plus tree has been removed since it had too many bugs to not work properly.
+12-03-2026: Library refined. Version 1.3.6.5. B Plus tree has been removed since it had too many bugs to not work properly.
+12-04-2026: Library refined. Version 1.3.7.0.
 _______________________________________________________________________________
 09-24-2018:
 	Red-black tree has been cut off instead of an AA-tree. No apparent bugs. B-plus tree may hide bugs. B-plus tree is too big to invite bugs.

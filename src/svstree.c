@@ -2,7 +2,7 @@
  * Name:        svstree.c
  * Description: Search trees.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0809171737I1204260728L02616
+ * File ID:     0809171737I1204260927L02611
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -1205,7 +1205,7 @@ void treInitBPTNode_O(P_BPTNODE pnode, P_BPTNODE parent, P_BPTNODE pnext)
 }
 
 /* Function name: treFreeBPTNode_O
- * Description:   Retract a node which is allocated by function treInitBPTNode.
+ * Description:   Retract a node which is allocated by function treInitBPTNode_O.
  * Parameter:
  *     pnode Pointer to the node you want to release.
  * Return value:  N/A.
@@ -1280,7 +1280,7 @@ void treInitBPT_O(P_BPT pbpt)
 
 /* Attention:     This Is An Internal Function. No Interface for Library Users.
  * Function name: _treFreeBPTPuppet
- * Description:   Free BPT nodes level by level.
+ * Description:   Free B-plus tree nodes level by level.
  * Parameters:
  *     pquelx Pointer to a queue that is used to contain pointers of nodes to traverse a tree.
  *     pquelx Pointer to a queue that is used to contain pointers of nodes to be deleted.
@@ -1425,7 +1425,7 @@ int treTraverseKeyBPT(P_BPT pbpt, CBF_TRAVERSE cbftvs, size_t param)
 
 /* Attention:     This Is An Internal Function. No Interface for Library Users.
  * Function name: _treLocateKeyInLeafBPT
- * Description:   Locate the specific key in a leaf node.
+ * Description:   Locate a specific key in a leaf node.
  * Parameters:
  *       pbpt Pointer to the B-plus tree.
  *       pkey A pointer value which stores the index key.
@@ -1464,7 +1464,7 @@ P_BPTNODE _treLocateKeyInLeafBPT(P_BPT pbpt, const void * pkey, CBF_COMPARE cbfc
  *       pkey Pointer to an element that serves as a key to be searched in tree.
  *     cbfcmp Pointer to a callback function that compares data for keys.
  *            Please refer to svdef.h to see more details about type CBF_COMPARE.
- * Return value:  A valid pointer as pkey cast into (void *) means function found pkey in the B-plus tree.
+ * Return value:  A valid pointer to an element as pkey pointed cast into (void *) meaning element has been found in the B-plus tree.
  *                NULL indicates that the function cannot find pkey.
  *                (*) The return value of this function may not equal to the value of parameter pkey.
  *                This function compares the value that pkey pointed with the value of key data in a B-plus tree.
@@ -1507,7 +1507,7 @@ void * treSearchDataBPT(P_BPT pbpt, const void * pkey, CBF_COMPARE cbfcmp)
  *     pchild Pointer to the child node of current node.
  *     cbfcmp Pointer to a callback function that compares data for keys.
  *            Please refer to svdef.h to see more details about type CBF_COMPARE.
- * Return value:  Pointer to _BPT_KEY_INFO structure.
+ * Return value:  Pointer to a _BPT_KEY_INFO structure.
  * Caution:       Address of pnode Must Be Allocated first.
  */
 _P_BPT_KEY_INFO _treInsertKeyIntoArrayBPT(P_BPTNODE pnode, const void * pkey, P_BPTNODE pchild, CBF_COMPARE cbfcmp)
@@ -1582,7 +1582,6 @@ bool _treSplitArrayInLeafBPT(P_BPTNODE pnew, P_BPTNODE pold, const size_t degree
  * Description:   Split array in an internal node by degree.
  * Parameters:
  *       pbki Pointer to a valid _BPT_KEY_INFO structure.
- *            The address of pbki must be allocated first.
  *       pnew Pointer to a new node after pnode in key chain.
  *       pold Pointer to the node that you want to split.
  *     degree Degree of B-plus tree.
@@ -1635,16 +1634,11 @@ bool _treSplitArrayInNodeBPT(_P_BPT_KEY_INFO pbki, P_BPTNODE pnew, P_BPTNODE pol
  *                    return CBF_CONTINUE;
  *                }
  *                int main(void) {
- *                    int d[7] = { 2,1,3,6,7,4,5 }, k = 6;
+ *                    int d[7] = { 2,1,3,6,7,4,5 }, k = 6, i;
  *                    P_BPT p = treCreateBPT();
- *                    treInsertBPT(p, DEG, d + 0, svCBFCompareSignedInteger);
- *                    treInsertBPT(p, DEG, d + 1, svCBFCompareSignedInteger);
- *                    treInsertBPT(p, DEG, d + 2, svCBFCompareSignedInteger);
- *                    treInsertBPT(p, DEG, d + 3, svCBFCompareSignedInteger);
- *                    treInsertBPT(p, DEG, d + 4, svCBFCompareSignedInteger);
- *                    treInsertBPT(p, DEG, d + 5, svCBFCompareSignedInteger);
- *                    treInsertBPT(p, DEG, d + 6, svCBFCompareSignedInteger);
- *                    printf("%p\n", treSearchDataBPT(p, &k, svCBFCompareSignedInteger)); // Not NULL.
+ *                    for (i = 0; i < 7; ++i)
+ *                        treInsertBPT(p, DEG, d + i, svCBFCompareSignedInteger);
+ *                    printf("%p\n", treSearchDataBPT(p, &k, svCBFCompareSignedInteger)); // Not a NULL pointer.
  *                    treRemoveBPT(p, DEG, &k, svCBFCompareSignedInteger);
  *                    treTraverseKeyBPT(p, cbftvs, 0); // Prints 123457
  *                    printf("\n"); treDeleteBPT(p);
@@ -2170,7 +2164,7 @@ void _treMergeNodesBPT(P_BPT pbpt, P_BPTNODE * ppnode, P_BPTNODE psib, P_BPTNODE
  *       pkey A pointer value which stores the indexing key.
  *     cbfcmp Pointer to a callback function that compares data for keys.
  *            Please refer to svdef.h to see more details about type CBF_COMPARE.
- * Return value:  Value of index + 1 for element which has been removed.
+ * Return value:  Value of index plus 1 of the element which has been removed.
  *                If function returned 0, that meant nothing had been deleted from array.
  * Caution:       Address of pnode Must Be Allocated first.
  */
@@ -2284,6 +2278,7 @@ bool _treBPTRemovePuppet(P_BPT pbpt, P_BPTNODE pnode, const size_t hdeg, const v
  *     degree Degree of nodes in B-plus indexing tree.
  *            Value of degree shall be greater than or equal to 3.
  *       pkey Pointer to an element which is stored in the B-plus tree.
+ *            Note that the value of pkey itself doesn't need to be stored in tree.
  *     cbfcmp Pointer to a callback function that compares data for keys.
  *            Please refer to svdef.h to see more details about type CBF_COMPARE.
  * Return value:  true  Removal succeeded.

@@ -286,7 +286,7 @@ void *      strGetValueSparseMatrix        (void *       pval,     P_SPAMAT     
 void *      strSetValueSparseMatrix        (P_SPAMAT     pmtx,     size_t       ln,      size_t       col,     const void * pval,   size_t      size);
 bool        strFillSparseMatrix            (P_MATRIX     pdest,    P_SPAMAT     psrc,    size_t       size);
 
-/* Macros for function inline to accelerate execution speed. */
+/* Macros for inline functions to accelerate execution speed. */
 /* Functions in svmisc.c. */
 #define svIndexOf_M(pbase_M, pitem_M, size_M) ((ptrdiff_t) ((ptrdiff_t)(pitem_M) - (ptrdiff_t)(pbase_M)) / (ptrdiff_t)(size_M))
 /* Functions in svatom.c. */

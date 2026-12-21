@@ -57,7 +57,7 @@ P_NODE_S  stkPopL       (void *    pitem, size_t       size,  P_STACK_L pstkl);
 bool      stkPeepL_O    (void *    pitem, size_t       size,  P_STACK_L pstkl);
 size_t    stkLevelL_O   (P_STACK_L pstkl);
 
-/* Macros for function inline to accelerate execution speed. */
+/* Macros for inline functions to accelerate execution speed. */
 /* Functions in svstack.c. */
 #define stkIsEmptyA_M(pstka_M) (0 == (pstka_M)->top)
 #define stkIsFullA_M(pstka_M) ((pstka_M)->arr.num == (pstka_M)->top)

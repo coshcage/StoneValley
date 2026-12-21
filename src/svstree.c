@@ -2,7 +2,7 @@
  * Name:        svstree.c
  * Description: Search trees.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0809171737I1204261820L02664
+ * File ID:     0809171737I1221260919L02637
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -1162,44 +1162,53 @@ void treRemoveRBT(P_RBT prbt, const void * pitem, CBF_COMPARE cbfcmp)
 /* Functions for B+ trees. */
 #include "svqueue.h"
 
-/* Keys and child pointer elements in array. */
-typedef struct _st_BPT_KEY_INFO {
-	PUCHAR    pkey;   /* Key pointer. */
-	P_BPTNODE pchild; /* Child pointer. */
-} _BPT_KEY_INFO, * _P_BPT_KEY_INFO;
-
 /* File-scope function declarations go here. */
 bool             _treIsLeafBPTNode_O          (P_BPTNODE        pnode);
 void             _treFreeBPTPuppet            (P_QUEUE_L        pquelx,  P_QUEUE_L    pquely);
-P_BPTNODE        _treLocateKeyChainHeaderBPT  (P_BPT            pbpt);
 P_BPTNODE        _treLocateKeyInLeafBPT       (P_BPT            pbpt,    const void * pkey,   CBF_COMPARE  cbfcmp);
-_P_BPT_KEY_INFO  _treInsertKeyIntoArrayBPT    (P_BPTNODE        pnode,   const void * pkey,   P_BPTNODE    pchild,   CBF_COMPARE  cbfcmp);
-bool             _treSplitArrayInLeafBPT      (P_BPTNODE        pnew,    P_BPTNODE    pold,   const size_t degree);
-bool             _treSplitArrayInNodeBPT      (_P_BPT_KEY_INFO  pbki,    P_BPTNODE    pnew,   P_BPTNODE    pold,     const size_t degree);
-bool             _treMakeKeyChainBPT          (P_QUEUE_L        pquel,   P_BPTNODE *  pprev,  PUCHAR *     ppkeys[], const size_t num);
+bool             _treInsertKeyIntoArrayBPT    (P_BPTNODE        pnode,   const void * pkey,   P_BPTNODE    pchild,   CBF_COMPARE  cbfcmp);
+bool             _treMakeKeyChainBPT          (P_QUEUE_L        pquel,   const size_t degree, P_BPTNODE *  pprev,    PUCHAR *     ppkeys[], const size_t num);
 /* These following declarations are used for B-plus tree removal. */
-P_BPTNODE        _treGetSiblingNodeBPT        (P_BPTNODE        pnode,   bool         bright);
-void             _treRightRedistributeNodesBPT(P_BPTNODE        pnode,   P_BPTNODE    psibr);
-void             _treMergeNodesBPT            (P_BPT            pbpt,    P_BPTNODE *  ppnode, P_BPTNODE    psib,     P_BPTNODE    phead, bool        bright);
-size_t           _treRemoveKeyFromArrayBPT    (P_BPTNODE        pnode,   const void * pkey,   CBF_COMPARE  cbfcmp);
-bool             _treBPTRemovePuppet          (P_BPT            pbpt,    P_BPTNODE    pnode,  const size_t hdeg,     const void * pkey,  CBF_COMPARE cbfcmp);
+P_BPTNODE        _treMergeFromRightBPT        (P_BPTNODE        pnode);
+P_BPTNODE        _treRedistrubuteFromRightBPT (P_BPTNODE        pnode,   size_t       ipsib);
+P_BPTNODE        _treRedistrubuteFromLeftBPT  (P_BPTNODE        pnode,   size_t       ipsib);
+void             _treRemovalFixupBPT          (P_BPT            pbpt,    P_BPTNODE    pnode,  size_t       hdeg);
+bool             _treBPTRemovePuppet          (P_BPT            pbpt,    P_BPTNODE    pnode,  const size_t degree,   const void * pkey,     CBF_COMPARE  cbfcmp);
+
+/* Macros for inline functions to accelerate execution speed. */
+#define _treIsLeafBPTNode_M(pnode_M) (NULL == (pnode_M)->phead)
+
+/* Library optimal switch. */
+#if   SV_OPTIMIZATION == SV_OPT_MINISIZE
+	#define _treIsLeafBPTNode    _treIsLeafBPTNode_M
+#elif SV_OPTIMIZATION == SV_OPT_MAXSPEED
+	#define _treIsLeafBPTNode    _treIsLeafBPTNode_M
+#elif SV_OPTIMIZATION == SV_OPT_FULLOPTM
+	#define _treIsLeafBPTNode    _treIsLeafBPTNode_M
+#else /* Optimization has been disabled. */
+	#define _treIsLeafBPTNode    _treIsLeafBPTNode_O
+#endif
 
 /* Function name: treInitBPTNode_O
  * Description:   Initialize a node for a B-plus indexing tree.
  * Parameters:
  *      pnode Pointer to the node you want to initialize.
+ *     degree Degree of each node in a B-plus indexing tree.
+ *            Value of degree shall be greater than or equal to 3.
  *     parent Pointer to the parent node. Set to NULL to omit it or represent a root node.
  *      pnext Pointer to the next node in key chain. Set to NULL to omit it.
- * Return value:  N/A.
+ * Return value:  Pointer to the new allocated buffer.
+ *                NULL would be returned if function encountered an allocation failure.
  * Caution:       Address of pnode Must Be Allocated first.
  * Tip:           A macro version of this function named treInitBPTNode_M is available.
  */
-void treInitBPTNode_O(P_BPTNODE pnode, P_BPTNODE parent, P_BPTNODE pnext)
+void * treInitBPTNode_O(P_BPTNODE pnode, const size_t degree, P_BPTNODE parent, P_BPTNODE pnext)
 {
 	pnode->parent = parent;
 	pnode->pnext  = pnext;
 	pnode->phead  = NULL;
-	strInitArrayZ(&pnode->keyarr, 0, 0);
+	pnode->keynum = 0;
+	return strInitArrayZ(&pnode->keyarr, degree, sizeof(BPT_KEY));
 }
 
 /* Function name: treFreeBPTNode_O
@@ -1212,8 +1221,7 @@ void treInitBPTNode_O(P_BPTNODE pnode, P_BPTNODE parent, P_BPTNODE pnext)
  */
 void treFreeBPTNode_O(P_BPTNODE pnode)
 {
-	if (0 != strLevelArrayZ(&pnode->keyarr))
-		strFreeArrayZ(&pnode->keyarr);
+	strFreeArrayZ(&pnode->keyarr);
 }
 
 /* Function name: treCreateBPTNode
@@ -1224,12 +1232,12 @@ void treFreeBPTNode_O(P_BPTNODE pnode)
  * Return value:  Pointer to the new allocated node.
  *                If function could not create a node, it would return NULL.
  */
-P_BPTNODE treCreateBPTNode(P_BPTNODE parent, P_BPTNODE pnext)
+P_BPTNODE treCreateBPTNode(const size_t degree, P_BPTNODE parent, P_BPTNODE pnext)
 {
 	REGISTER P_BPTNODE pnew = (P_BPTNODE) malloc(sizeof(BPTNODE));
 
 	if (NULL != pnew)
-		treInitBPTNode(pnew, parent, pnext);
+		treInitBPTNode(pnew, degree, parent, pnext);
 
 	return pnew;
 }
@@ -1250,13 +1258,13 @@ void treDeleteBPTNode_O(P_BPTNODE pnode)
 
 /* Attention:     This Is An Internal Function. No Interface for Library Users.
  * Function name: _treIsLeafBPTNode_O
- * Description:   Check whether pnode is a leaf.
+ * Description:   Check whether pnode is a leaf or not.
  * Parameter:
  *     pnode Pointer to a node you want to check.
  * Return value:  true  pnode is a leaf node.
  *                false pnode is not a leaf.
  * Caution:       Address of pnode Must Be Allocated first.
- * Tip:           A macro version of this function named _treIsLeafBPTNode_M is available.
+ * Tip:           A macro version of this function named _treIsLeafBPTNode_M is available at this file.
  */
 bool _treIsLeafBPTNode_O(P_BPTNODE pnode)
 {
@@ -1299,9 +1307,9 @@ void _treFreeBPTPuppet(P_QUEUE_L pquelx, P_QUEUE_L pquely)
 		if (! _treIsLeafBPTNode(pnode))
 		{	/* Do only if pnode is not a leaf node. */
 			queInsertL(pquelx, &pnode->phead, sizeof(P_BPTNODE));
-			for (i = 0; i < strLevelArrayZ(&pnode->keyarr); ++i)
+			for (i = 0; i < pnode->keynum; ++i)
 			{
-				_P_BPT_KEY_INFO pbki = ((_P_BPT_KEY_INFO)pnode->keyarr.pdata) + i;
+				P_BPT_KEY pbki = (P_BPT_KEY)pnode->keyarr.pdata + i;
 				if (NULL != pbki->pchild)
 					queInsertL(pquelx, &pbki->pchild, sizeof(P_BPTNODE));
 			}
@@ -1376,24 +1384,6 @@ void treDeleteBPT_O(P_BPT pbpt)
 	free(pbpt);
 }
 
-/* Attention:     This Is An Internal Function. No Interface for Library Users.
- * Function name: _treLocateKeyChainHeaderBPT
- * Description:   Locate the header of key chain in B-plus tree.
- * Parameter:
- *      pbpt Pointer to a B-plus tree.
- * Return value:  Pointer to the header node of key chain in a B-plus tree.
- * Caution:       Address of pbpt Must Be Allocated first.
- */
-P_BPTNODE _treLocateKeyChainHeaderBPT(P_BPT pbpt)
-{
-	REGISTER P_BPTNODE pnode = *pbpt;
-
-	while (NULL != pnode && (! _treIsLeafBPTNode(pnode)))
-		pnode = pnode->phead;
-
-	return pnode;
-}
-
 /* Function name: treTraverseKeyBPT
  * Description:   Traverse each key in key chain.
  * Parameters:
@@ -1406,14 +1396,19 @@ P_BPTNODE _treLocateKeyChainHeaderBPT(P_BPT pbpt)
  */
 int treTraverseKeyBPT(P_BPT pbpt, CBF_TRAVERSE cbftvs, size_t param)
 {
-	REGISTER P_BPTNODE pnode = _treLocateKeyChainHeaderBPT(pbpt);
+	REGISTER P_BPTNODE pnode = *pbpt;
 	REGISTER size_t i;
 
+	/* Locate key chain header. */
+	while (NULL != pnode && (! _treIsLeafBPTNode(pnode)))
+		pnode = pnode->phead;
+
+	/* Traverse nodes in list from header. */
 	while (NULL != pnode)
 	{
-		for (i = 0; i < strLevelArrayZ(&pnode->keyarr); ++i)
+		for (i = 0; i < pnode->keynum; ++i)
 		{
-			if (CBF_CONTINUE != cbftvs(i[(_P_BPT_KEY_INFO)pnode->keyarr.pdata].pkey, param))
+			if (CBF_CONTINUE != cbftvs(i[(P_BPT_KEY)pnode->keyarr.pdata].pkey, param))
 				return CBF_TERMINATE;
 		}
 		pnode = pnode->pnext;
@@ -1423,22 +1418,25 @@ int treTraverseKeyBPT(P_BPT pbpt, CBF_TRAVERSE cbftvs, size_t param)
 
 /* Attention:     This Is An Internal Function. No Interface for Library Users.
  * Function name: _treLocateKeyInLeafBPT
- * Description:   Locate a specific key in a leaf node.
+ * Description:   Locate a specific key in the possible leaf node of a B-plus tree.
  * Parameters:
- *       pbpt Pointer to the B-plus tree.
+ *       pbpt Pointer to a B-plus tree.
  *       pkey A pointer value which stores the index key.
  *     cbfcmp Pointer to a callback function that compares data for keys.
  *            Please refer to svdef.h to see more details about type CBF_COMPARE.
- * Return value:  A pointer to a BPTNODE structure that contains the specific key.
+ * Return value:  A pointer to a BPTNODE structure that contains the possible specific key.
  * Caution:       Address of pbpt Must Be Allocated first.
+ *                This function returns a leaf node containing the possible range that could place the key.
+ *                (*) The exact value for key may not appear in the returned leaf node.
  */
 P_BPTNODE _treLocateKeyInLeafBPT(P_BPT pbpt, const void * pkey, CBF_COMPARE cbfcmp)
 {
 	REGISTER P_BPTNODE pnode = *pbpt;
+	
 	while (NULL != pnode && (! _treIsLeafBPTNode(pnode)))
 	{
-		REGISTER ptrdiff_t l = -1, m, r = (ptrdiff_t) strLevelArrayZ(&pnode->keyarr);
-		REGISTER _P_BPT_KEY_INFO p = (_P_BPT_KEY_INFO) pnode->keyarr.pdata;
+		REGISTER ptrdiff_t l = -1, m, r = (ptrdiff_t) pnode->keynum;
+		REGISTER P_BPT_KEY p = (P_BPT_KEY) pnode->keyarr.pdata;
 
 		/* Use EBS_LST_LE method to binary search. */
 		while (l + 1 < r)
@@ -1450,15 +1448,16 @@ P_BPTNODE _treLocateKeyInLeafBPT(P_BPT pbpt, const void * pkey, CBF_COMPARE cbfc
 			else
 				r = m;
 		}
-		pnode = -1 == l ? pnode->phead : l[(_P_BPT_KEY_INFO)pnode->keyarr.pdata].pchild;
+		pnode = -1 == l ? pnode->phead : l[(P_BPT_KEY)pnode->keyarr.pdata].pchild;
 	}
+	
 	return pnode;
 }
 
 /* Function name: treSearchDataBPT
  * Description:   Search data in a B-plus tree.
  * Parameters:
- *       pbpt Pointer to B-plus indexing tree.
+ *       pbpt Pointer to a B-plus indexing tree.
  *       pkey Pointer to an element that serves as a key to be searched in tree.
  *     cbfcmp Pointer to a callback function that compares data for keys.
  *            Please refer to svdef.h to see more details about type CBF_COMPARE.
@@ -1470,16 +1469,18 @@ P_BPTNODE _treLocateKeyInLeafBPT(P_BPT pbpt, const void * pkey, CBF_COMPARE cbfc
  */
 void * treSearchDataBPT(P_BPT pbpt, const void * pkey, CBF_COMPARE cbfcmp)
 {
-	P_BPTNODE pnode = _treLocateKeyInLeafBPT(pbpt, pkey, cbfcmp);
-	if (NULL != pnode)
-	{	/* Use binary search to locate data in a leaf node quickly. */
-		REGISTER _P_BPT_KEY_INFO p = (_P_BPT_KEY_INFO)pnode->keyarr.pdata;
-		REGISTER size_t n = strLevelArrayZ(&pnode->keyarr);
+	REGISTER P_BPTNODE pnode = _treLocateKeyInLeafBPT(pbpt, pkey, cbfcmp);
 
+	if (NULL != pnode)
+	{
+		REGISTER P_BPT_KEY p = (P_BPT_KEY)pnode->keyarr.pdata;
+		REGISTER size_t n = pnode->keynum;
+
+		/* Use binary search to locate data in a leaf node quickly. */
 		while (n > 0)
 		{
 			REGISTER size_t pivot = n >> 1;
-			REGISTER _P_BPT_KEY_INFO q = p + pivot;
+			REGISTER P_BPT_KEY q = p + pivot;
 			REGISTER int r = cbfcmp(pkey, q->pkey);
 
 			if (r < 0)
@@ -1493,6 +1494,7 @@ void * treSearchDataBPT(P_BPT pbpt, const void * pkey, CBF_COMPARE cbfcmp)
 			}
 		}
 	}
+
 	return NULL;
 }
 
@@ -1505,107 +1507,51 @@ void * treSearchDataBPT(P_BPT pbpt, const void * pkey, CBF_COMPARE cbfcmp)
  *     pchild Pointer to the child node of current node.
  *     cbfcmp Pointer to a callback function that compares data for keys.
  *            Please refer to svdef.h to see more details about type CBF_COMPARE.
- * Return value:  Pointer to a _BPT_KEY_INFO structure.
+ * Return value:  false Insertion succeeded
+ *                true  Insertion failed.
  * Caution:       Address of pnode Must Be Allocated first.
  */
-_P_BPT_KEY_INFO _treInsertKeyIntoArrayBPT(P_BPTNODE pnode, const void * pkey, P_BPTNODE pchild, CBF_COMPARE cbfcmp)
+bool _treInsertKeyIntoArrayBPT(P_BPTNODE pnode, const void * pkey, P_BPTNODE pchild, CBF_COMPARE cbfcmp)
 {
-	REGISTER size_t i;
-	REGISTER ptrdiff_t l = -1, m, r = (ptrdiff_t) strLevelArrayZ(&pnode->keyarr);
-	REGISTER _P_BPT_KEY_INFO p = (_P_BPT_KEY_INFO) pnode->keyarr.pdata;
-
-	/* Use EBS_1ST_GT method to binary search and locate a suitable index for insertion. */
-	while (l + 1 < r)
+	if (SV_ASSERT(NULL != pnode))
 	{
-		m = (l + r) >> 1;
+		REGISTER size_t i;
+		REGISTER ptrdiff_t l = -1, m, r = (ptrdiff_t) pnode->keynum;
+		REGISTER P_BPT_KEY p = (P_BPT_KEY) pnode->keyarr.pdata;
 
-		if (cbfcmp(pkey, (p + m)->pkey) >= 0)
-			l = m;
-		else
-			r = m;
+		if (pnode->keynum > strLevelArrayZ(&pnode->keyarr))
+			return true; /* Key number is too large. */
+
+		/* Use EBS_1ST_GT method to binary search and locate a suitable index for insertion. */
+		while (l + 1 < r)
+		{
+			m = (l + r) >> 1;
+
+			if (cbfcmp(pkey, (p + m)->pkey) >= 0)
+				l = m;
+			else
+				r = m;
+		}
+		i = r;
+
+		++pnode->keynum;
+
+		/* Split content in the array. */
+		if (pnode->keynum > (i + 1))
+		{
+			memmove
+			(
+				i + 1 + (P_BPT_KEY)pnode->keyarr.pdata,
+				i + (P_BPT_KEY)pnode->keyarr.pdata,
+				sizeof(BPT_KEY) * (pnode->keynum - i - 1)
+			);
+		}
+
+		i[(P_BPT_KEY)pnode->keyarr.pdata].pkey   = (PUCHAR)pkey;
+		i[(P_BPT_KEY)pnode->keyarr.pdata].pchild = pchild;
+
+		return false;
 	}
-	i = r;
-
-	if (NULL == strResizeArrayZ(&pnode->keyarr, strLevelArrayZ(&pnode->keyarr) + 1, sizeof(_BPT_KEY_INFO)))
-		return NULL; /* Reallocation failure. */
-
-	/* Split content in the array. */
-	if (strLevelArrayZ(&pnode->keyarr) > (i + 1))
-	{
-		memmove
-		(
-			i + 1 + ((_P_BPT_KEY_INFO)pnode->keyarr.pdata),
-			i + ((_P_BPT_KEY_INFO)pnode->keyarr.pdata),
-			sizeof(_BPT_KEY_INFO) * (pnode->keyarr.num - i - 1)
-		);
-	}
-
-	i[(_P_BPT_KEY_INFO)pnode->keyarr.pdata].pkey   = (PUCHAR)pkey;
-	i[(_P_BPT_KEY_INFO)pnode->keyarr.pdata].pchild = pchild;
-
-	return i + ((_P_BPT_KEY_INFO)pnode->keyarr.pdata);
-}
-
-/* Attention:     This Is An Internal Function. No Interface for Library Users.
- * Function name: _treSplitArrayInLeafBPT
- * Description:   Split array in a leaf node by degree.
- * Parameters:
- *       pnew Pointer to a new node after pnode in key chain.
- *       pold Pointer to the node that you want to split.
- *     degree Degree of a B-plus tree.
- *            The value of degree shall be greater than or equal to 3.
- * Return value:  true  Splitting succeeded.
- *                false Splitting failed.
- * Caution:       Address of pold and pnew Must Be Allocated first.
- */
-bool _treSplitArrayInLeafBPT(P_BPTNODE pnew, P_BPTNODE pold, const size_t degree)
-{
-	REGISTER size_t j = degree >> 1;
-
-	if (NULL == strResizeArrayZ(&pnew->keyarr, pold->keyarr.num - j, sizeof(_BPT_KEY_INFO)))
-		return false; /* Reallocation failure. */
-
-	/* Fill up new allocated array. */
-	memcpy(pnew->keyarr.pdata, ((_P_BPT_KEY_INFO)pold->keyarr.pdata) + j, sizeof(_BPT_KEY_INFO) * (strLevelArrayZ(&pold->keyarr) - j));
-
-	/* Shrink array of the previous node. */
-	if (NULL == strResizeArrayZ(&pold->keyarr, j, sizeof(_BPT_KEY_INFO)))
-		return false; /* Reallocation failure. */
-
-	return true;
-}
-
-/* Attention:     This Is An Internal Function. No Interface for Library Users.
- * Function name: _treSplitArrayInNodeBPT
- * Description:   Split array in an internal node by degree.
- * Parameters:
- *       pbki Output a valid _BPT_KEY_INFO structure through a pointer.
- *       pnew Pointer to a new node after pnode in key chain.
- *       pold Pointer to the node that you want to split.
- *     degree Degree of a B-plus tree.
- *            Value of degree shall be greater than or equal to 3.
- * Return value:  true  Splitting succeeded.
- *                false Splitting failed.
- * Caution:       Address of pold and pnew Must Be Allocated first.
- */
-bool _treSplitArrayInNodeBPT(_P_BPT_KEY_INFO pbki, P_BPTNODE pnew, P_BPTNODE pold, const size_t degree)
-{
-	REGISTER size_t j = degree >> 1;
-
-	if (NULL == strResizeArrayZ(&pnew->keyarr, pold->keyarr.num - j - 1, sizeof(_BPT_KEY_INFO)))
-		return false; /* Reallocation failure. */
-
-	/* Extract the middle key from pold. */
-	pbki->pkey   = (((_P_BPT_KEY_INFO)pold->keyarr.pdata) + j)->pkey;
-	pbki->pchild = (((_P_BPT_KEY_INFO)pold->keyarr.pdata) + j)->pchild;
-
-	/* Fill up new allocated array. */
-	memcpy(pnew->keyarr.pdata, ((_P_BPT_KEY_INFO)pold->keyarr.pdata) + j + 1, sizeof(_BPT_KEY_INFO) * (strLevelArrayZ(&pold->keyarr) - j - 1));
-
-	/* Shrink array of the previous node. */
-	if (NULL == strResizeArrayZ(&pold->keyarr, j, sizeof(_BPT_KEY_INFO)))
-		return false; /* Reallocation failure. */
-
 	return true;
 }
 
@@ -1613,7 +1559,7 @@ bool _treSplitArrayInNodeBPT(_P_BPT_KEY_INFO pbki, P_BPTNODE pnew, P_BPTNODE pol
  * Description:   Insert a key into a B-plus indexing tree.
  * Parameters:
  *       pbpt Pointer to B-plus indexing tree.
- *     degree Degree of nodes in B-plus indexing tree.
+ *     degree Degree of each node in a B-plus indexing tree.
  *            Value of degree shall be greater than or equal to 3.
  *       pkey Pointer to an element in the memory.
  *            This key will be stored in B-plus tree directly.
@@ -1645,61 +1591,74 @@ bool _treSplitArrayInNodeBPT(_P_BPT_KEY_INFO pbki, P_BPTNODE pnew, P_BPTNODE pol
  */
 bool treInsertBPT(P_BPT pbpt, const size_t degree, const void * pkey, CBF_COMPARE cbfcmp)
 {
+	const size_t hdeg = degree >> 1;
 	REGISTER P_BPTNODE pnode = *pbpt;
-	if (NULL == pnode)
-	{	/* Tree is empty. */
-		*pbpt = treCreateBPTNode(NULL, NULL);
+
+	if (NULL == pnode) /* Tree is empty. */
+	{
+		*pbpt = treCreateBPTNode(degree, NULL, NULL);
 
 		if (NULL == *pbpt)
 			return false;
 
-		if (NULL == _treInsertKeyIntoArrayBPT(*pbpt, pkey, NULL, cbfcmp))
+		if (_treInsertKeyIntoArrayBPT(*pbpt, pkey, NULL, cbfcmp))
 			return false;
 	}
 	else
 	{
 		REGISTER bool bleaf = true; /* This variable is used to constrain operations on leaf nodes. */
-
+		
 		pnode = _treLocateKeyInLeafBPT(pbpt, pkey, cbfcmp);
-		if (NULL == _treInsertKeyIntoArrayBPT(pnode, pkey, NULL, cbfcmp))
+
+		if (_treInsertKeyIntoArrayBPT(pnode, pkey, NULL, cbfcmp))
 			return false; /* Insertion failure. */
+
 		while (NULL != pnode)
 		{
-			if (strLevelArrayZ(&pnode->keyarr) >= degree)
-			{	/* Need to split. */
+			if (pnode->keynum >= degree) /* Need to split node. */
+			{
 				REGISTER PUCHAR pk;
-				REGISTER P_ARRAY_Z parrz;
 				REGISTER P_BPTNODE pnew, parent = pnode->parent;
 
 				/* Create a new node. */
-				if (NULL == (pnew = treCreateBPTNode(parent, NULL)))
+				if (NULL == (pnew = treCreateBPTNode(degree, parent, NULL)))
 					return false; /* Allocation failure. */
+
 				if (bleaf) /* Split a leaf node. */
 				{
-					if (! _treSplitArrayInLeafBPT(pnew, pnode, degree))
-					{
-						treDeleteBPTNode(pnew);
-						return false; /* Can not split array. */
-					}
+					/* Split array in leaf nodes. */
+					pnew->keynum = pnode->keynum - hdeg;
 
-					/* Set next pointer of pnode. */
+					/* Fill up the new allocated array. */
+					memcpy(pnew->keyarr.pdata, (P_BPT_KEY)pnode->keyarr.pdata + hdeg, sizeof(BPT_KEY) * (pnode->keynum - hdeg));
+
+					/* Shrink array size of the previous node. */
+					pnode->keynum = hdeg;
+
+					/* Set next pointer of two pnodes. */
+					pnew->pnext = pnode->pnext;
 					pnode->pnext = pnew;
 
 					/* Get the pointer of key array form the new split node. */
-					parrz = &pnew->keyarr;
-					pk = ((_P_BPT_KEY_INFO)parrz->pdata)->pkey;
+					pk = ((P_BPT_KEY)pnew->keyarr.pdata)->pkey;
 				}
 				else /* Split an internal node. */
 				{
+					BPT_KEY bki;
 					REGISTER size_t i;
-					_BPT_KEY_INFO bki;
 					REGISTER P_BPTNODE pt;
 
-					if (! _treSplitArrayInNodeBPT(&bki, pnew, pnode, degree))
-					{
-						treDeleteBPTNode(pnew);
-						return false; /* Can not split array. */
-					}
+					/* Split array in an internal node.*/
+					pnew->keynum = pnode->keynum - hdeg - 1;
+
+					/* Extract the middle key from pnode. */
+					memcpy(&bki, ((P_BPT_KEY)pnode->keyarr.pdata) + hdeg, sizeof(BPT_KEY));
+
+					/* Fill up new allocated array. */
+					memcpy(pnew->keyarr.pdata, (P_BPT_KEY)pnode->keyarr.pdata + hdeg + 1, sizeof(BPT_KEY) * (pnode->keynum - hdeg - 1));
+
+					/* Shrink array size of the previous node. */
+					pnode->keynum = hdeg;
 
 					pk = bki.pkey;
 					pnew->phead = bki.pchild;
@@ -1708,9 +1667,9 @@ bool treInsertBPT(P_BPT pbpt, const size_t degree, const void * pkey, CBF_COMPAR
 						pnew->phead->parent = pnew;
 
 					/* Alter each new parent's child's parent pointer. */
-					for (i = 0; i < strLevelArrayZ(&pnew->keyarr); ++i)
+					for (i = 0; i < pnew->keynum; ++i)
 					{
-						pt = i[(_P_BPT_KEY_INFO)pnew->keyarr.pdata].pchild;
+						pt = i[(P_BPT_KEY)pnew->keyarr.pdata].pchild;
 						if (NULL != pt)
 							pt->parent = pnew;
 					}
@@ -1719,7 +1678,7 @@ bool treInsertBPT(P_BPT pbpt, const size_t degree, const void * pkey, CBF_COMPAR
 				/* Create a new parent. */
 				if (NULL == parent)
 				{
-					if (NULL == (parent = treCreateBPTNode(parent, NULL))) /* Root is a leaf. */
+					if (NULL == (parent = treCreateBPTNode(degree, NULL, NULL))) /* Root is a leaf. */
 						return false;
 
 					/* Alter the root node of tree. */
@@ -1733,7 +1692,7 @@ bool treInsertBPT(P_BPT pbpt, const size_t degree, const void * pkey, CBF_COMPAR
 				}
 
 				/* Insert key into parent. */
-				if (NULL == _treInsertKeyIntoArrayBPT(parent, pk, pnew, cbfcmp))
+				if (_treInsertKeyIntoArrayBPT(parent, pk, pnew, cbfcmp))
 					return false; /* Can not insert key into parent node. */
 
 				pnode = parent;
@@ -1751,6 +1710,8 @@ bool treInsertBPT(P_BPT pbpt, const size_t degree, const void * pkey, CBF_COMPAR
  *                This function is used to cooperate with function treBulkLoadBPT.
  * Parameters:
  *      pquel Pointer to a linked list queue that is used to save leaf nodes.
+ *     degree Degree of a B-plus tree inherited from caller.
+ *            The value of degree shall be greater than or equal to 3.
  *      pprev Pointer to a pointer that points to the previously created node.
  *     ppkeys Pointer to an array of key pointers.
  *        num Number of keys in new leaf node's array.
@@ -1758,36 +1719,35 @@ bool treInsertBPT(P_BPT pbpt, const size_t degree, const void * pkey, CBF_COMPAR
  *                false Making succeeded.
  *                (*) Especially, if parameter num equaled to zero, function would return value false.
  */
-bool _treMakeKeyChainBPT(P_QUEUE_L pquel, P_BPTNODE * pprev, PUCHAR * ppkeys[], const size_t num)
+bool _treMakeKeyChainBPT(P_QUEUE_L pquel, const size_t degree, P_BPTNODE * pprev, PUCHAR * ppkeys[], const size_t num)
 {
 	if (num > 0)
 	{
 		REGISTER size_t i;
-		REGISTER _P_BPT_KEY_INFO pki;
-		P_BPTNODE pnew = treCreateBPTNode(NULL, NULL);
+		REGISTER P_BPT_KEY pki;
+		P_BPTNODE pnew = treCreateBPTNode(degree, NULL, NULL);
 
 		if (NULL == pnew)
 			return true; /* Allocation failure. */
 
-		/* Initialize the array in node pnew with num elements. */
-		if (NULL == (pki = (_P_BPT_KEY_INFO) strInitArrayZ(&pnew->keyarr, num, sizeof(_BPT_KEY_INFO))))
-			return true; /* Allocation failure. */
-		else
+		/* Set the size of array in node pnew with num. */
+		pnew->keynum = num;
+		pki = (P_BPT_KEY) pnew->keyarr.pdata;
+
+		for (i = 0; i < num; ++i)
 		{
-			for (i = 0; i < num; ++i)
-			{
-				pki->pchild = NULL;
-				pki->pkey = **ppkeys;
-				++(*ppkeys);
-				++pki;
-			}
-
-			if (NULL != *pprev)
-				(*pprev)->pnext = pnew;
-
-			*pprev = pnew;
-			return ! queInsertL(pquel, &pnew, sizeof(P_BPTNODE));
+			pki->pchild = NULL;
+			pki->pkey = **ppkeys;
+			++(*ppkeys);
+			++pki;
 		}
+
+		if (NULL != *pprev)
+			(*pprev)->pnext = pnew;
+
+		*pprev = pnew;
+
+		return ! queInsertL(pquel, &pnew, sizeof(P_BPTNODE));
 	}
 	return true;
 }
@@ -1820,7 +1780,7 @@ bool _treMakeKeyChainBPT(P_QUEUE_L pquel, P_BPTNODE * pprev, PUCHAR * ppkeys[], 
  *                    DISUSE(param);
  *                    printf("%d", *(int *)pitem);
  *                    return CBF_CONTINUE;
- *                }
+ *                } // px and py takes (PUCHAR *), indirect twice to sort back pointers.
  *                int cbfcmp(const void * px, const void * py) {
  *                    return svCBFCompareSignedInteger(*(PUCHAR *)px, *(PUCHAR *)py);
  *                }
@@ -1839,8 +1799,8 @@ bool treBulkLoadBPT(P_BPT pbpt, const size_t degree, PUCHAR pkeys[], size_t num)
 {
 	if (SV_ASSERT(num > 0 && degree > 2))
 	{
+		REGISTER size_t i, j, t;
 		QUEUE_L q1, q2;
-		REGISTER size_t i, j;
 		P_BPTNODE prev = NULL;
 		P_BPTNODE pnew, pnode;
 		P_QUEUE_L pqa = &q1, pqb = &q2, tmp;
@@ -1855,7 +1815,7 @@ bool treBulkLoadBPT(P_BPT pbpt, const size_t degree, PUCHAR pkeys[], size_t num)
 		/* Make a key chain to link leaf nodes together. Grab keys as many as possible.  */
 		for (i = 0; i < dr.quot; ++i)
 		{
-			if (_treMakeKeyChainBPT(&q1, &prev, &pkeys, degree - 1))
+			if (_treMakeKeyChainBPT(&q1, degree, &prev, &pkeys, degree - 1))
 				goto Lbl_Allocation_Failure;
 			else
 				++j;
@@ -1864,7 +1824,7 @@ bool treBulkLoadBPT(P_BPT pbpt, const size_t degree, PUCHAR pkeys[], size_t num)
 		/* Assemble the rest of keys. */
 		if (0 != dr.rem)
 		{
-			if (_treMakeKeyChainBPT(&q1, &prev, &pkeys, dr.rem))
+			if (_treMakeKeyChainBPT(&q1, degree, &prev, &pkeys, dr.rem))
 				goto Lbl_Allocation_Failure;
 			else
 				++j;
@@ -1874,12 +1834,12 @@ bool treBulkLoadBPT(P_BPT pbpt, const size_t degree, PUCHAR pkeys[], size_t num)
 		i = j;
 		j = 0;
 
-		/* All keys had been enqueued. No leaf node is left behind.
+		/* All keys had been enqueued. No leaf node was left behind.
 		 * Assemble internal nodes and propagate upward to root.
 		 */
 		while (! queIsEmptyL(pqa))
 		{
-			REGISTER _P_BPT_KEY_INFO pki;
+			REGISTER P_BPT_KEY pki;
 
 			if (1 == i)
 			{
@@ -1891,12 +1851,12 @@ bool treBulkLoadBPT(P_BPT pbpt, const size_t degree, PUCHAR pkeys[], size_t num)
 			}
 
 			/* Create a new node. */
-			if (NULL == (pnew = treCreateBPTNode(NULL, NULL)))
+			if (NULL == (pnew = treCreateBPTNode(degree, NULL, NULL)))
 				goto Lbl_Allocation_Failure;
 
-			/* Initialize the array in pnew with num elements. */
-			if (NULL == (pki = (_P_BPT_KEY_INFO) strInitArrayZ(&pnew->keyarr, (i <= degree ? i - 1 : 1), sizeof(_BPT_KEY_INFO))))
-				goto Lbl_Allocation_Failure;
+			/* Preset the key array in pnew with num elements. */
+			pnew->keynum = i <= degree ? i - 1 : 1;
+			pki = (P_BPT_KEY) pnew->keyarr.pdata;
 
 			/* Extract the first element in the queue. */
 			{ queRemoveL(&pnode, sizeof(P_BPTNODE), pqa); --i; }
@@ -1912,7 +1872,7 @@ bool treBulkLoadBPT(P_BPT pbpt, const size_t degree, PUCHAR pkeys[], size_t num)
 					{ queRemoveL(&pnode, sizeof(P_BPTNODE), pqa); --i; }
 
 					pki->pchild = pnode;
-					pki->pkey = ((_P_BPT_KEY_INFO)pnode->keyarr.pdata)->pkey;
+					pki->pkey = ((P_BPT_KEY)pnode->keyarr.pdata)->pkey;
 					pnode->parent = pnew;
 					++pki;
 				}
@@ -1923,7 +1883,7 @@ bool treBulkLoadBPT(P_BPT pbpt, const size_t degree, PUCHAR pkeys[], size_t num)
 				{ queRemoveL(&pnode, sizeof(P_BPTNODE), pqa); --i; }
 
 				pki->pchild = pnode;
-				pki->pkey = ((_P_BPT_KEY_INFO)pnode->keyarr.pdata)->pkey;
+				pki->pkey = ((P_BPT_KEY)pnode->keyarr.pdata)->pkey;
 				pnode->parent = pnew;
 			}
 
@@ -1932,7 +1892,6 @@ bool treBulkLoadBPT(P_BPT pbpt, const size_t degree, PUCHAR pkeys[], size_t num)
 
 			if (queIsEmptyL(pqa))
 			{
-				REGISTER size_t t;
 				svSwap(&pqa, &tmp, &pqb, sizeof(P_BPTNODE));
 				t = i;
 				i = j;
@@ -1963,239 +1922,229 @@ Lbl_Allocation_Failure:
 }
 
 /* Attention:     This Is An Internal Function. No Interface for Library Users.
- * Function name: _treGetSiblingNodeBPT
- * Description:   Get the sibling of a B-plus tree node.
- * Parameters:
- *      pnode Pointer to a node in B-plus tree.
- *     bright true  Get the right sibling of pnode.
- *            false Get the left sibling of pnode.
- * Return value:  Pointer to the sibling of pnode.
- *                NULL return value indicates no sibling for pnode.
+ * Function name: _treMergeFromRightBPT
+ * Description:   Merge the current node with it's right sibling and delete sibling after merging.
+ * Parameter:
+ *     pnode Pointer to a node in a B-plus tree.
+ * Return value:  Pointer to the merged node that is pnode.
  * Caution:       Address of pnode Must Be Allocated first.
  */
-P_BPTNODE _treGetSiblingNodeBPT(P_BPTNODE pnode, bool bright)
-{
-	REGISTER P_BPTNODE parent = pnode->parent;
-	if (NULL != parent)
-	{
-		REGISTER P_ARRAY_Z parrz = &parent->keyarr;
-
-		/* Entry pointer of pnode is the header pointer. */
-		if (parent->phead == pnode)
-		{
-			if (! bright)
-				return NULL; /* Header pointer has no left sibling. */
-
-			/* Otherwise, return the first pointer in the array. */
-			if (strLevelArrayZ(parrz) > 0) /* Ensure that the key information array is not empty. */
-				return ((_P_BPT_KEY_INFO)parrz->pdata)->pchild;
-		}
-		else
-		{
-			REGISTER size_t i;
-
-			/* Locate entry in the pointer array. */
-			for (i = 0; i < strLevelArrayZ(parrz); ++i)
-			{
-				if (i[(_P_BPT_KEY_INFO)parrz->pdata].pchild == pnode) /* Index of the pointer has been found in the parent node. */
-				{
-					if (! bright)
-					{
-						if (0 == i) /* The first element in the array. */
-							return parent->phead;
-
-						return (i - 1)[(_P_BPT_KEY_INFO)parrz->pdata].pchild;
-					}
-
-					if (strLevelArrayZ(parrz) - 1 == i)
-						return NULL; /* The last pointer in the array has no right sibling. */
-
-					return (i + 1)[(_P_BPT_KEY_INFO)parrz->pdata].pchild;
-				}
-			}
-		}
-	}
-	return NULL; /* Can not find entry point in the array. */
-}
-
-/* Attention:     This Is An Internal Function. No Interface for Library Users.
- * Function name: _treRightRedistributeNodesBPT
- * Description:   Redistribute node to borrow a key from pnode's right sibling.
- * Parameters:
- *      pnode Pointer to a node in B-plus tree.
- *      psibr Pointer to the right sibling of pnode.
- * Return value:  N/A.
- * Caution:       Address of pnode Must Be Allocated first.
- */
-void _treRightRedistributeNodesBPT(P_BPTNODE pnode, P_BPTNODE psibr)
+P_BPTNODE _treMergeFromRightBPT(P_BPTNODE pnode)
 {
 	REGISTER size_t i;
-	REGISTER P_BPTNODE parent = pnode->parent;
-	REGISTER P_ARRAY_Z parrz0 = &parent->keyarr;
-	REGISTER P_ARRAY_Z parrz1 = &pnode->keyarr;
-	REGISTER P_ARRAY_Z parrz2 = &psibr->keyarr;
+	REGISTER ptrdiff_t k;
+	REGISTER P_BPTNODE parent = pnode->parent, psib = parent->phead;
 
-	/* Reallocate memory spaces for array in pnode. */
-	strResizeArrayZ(parrz1, strLevelArrayZ(parrz1) + 1, sizeof(_BPT_KEY_INFO));
-
-	/* Locate sibling entry in parent. */
-	for (i = 0; i < strLevelArrayZ(parrz0); ++i)
+	/* Locate pnode entry in parent. */
+	for (k = 0; k < (ptrdiff_t)parent->keynum; ++k)
 	{
-		if (i[(_P_BPT_KEY_INFO)parrz0->pdata].pchild == psibr)
+		if (k[(P_BPT_KEY)parent->keyarr.pdata].pchild == pnode)
+		{
+			psib = (k + 1)[(P_BPT_KEY)parent->keyarr.pdata].pchild;
 			break;
+		}
 	}
 
-	if (i < strLevelArrayZ(parrz0)) /* Ensure that index is in the proper scope. */
+	if (k == (ptrdiff_t)parent->keynum)
 	{
-		/* Transfer data into parrz1 of pnode. */
-		memcpy(&(strLevelArrayZ(parrz1) - 1)[((_P_BPT_KEY_INFO)parrz1->pdata)], (_P_BPT_KEY_INFO)parrz2->pdata, sizeof(_BPT_KEY_INFO));
-
-		/* Move data in sibling node array. */
-		memcpy(parrz2->pdata, ((_P_BPT_KEY_INFO)parrz2->pdata) + 1, sizeof(_BPT_KEY_INFO) * (strLevelArrayZ(parrz2) - 1));
-		strResizeArrayZ(parrz2, strLevelArrayZ(parrz2) - 1, sizeof(_BPT_KEY_INFO));
-
-		/* Alter the key in parent. */
-		i[(_P_BPT_KEY_INFO)parrz0->pdata].pkey = ((_P_BPT_KEY_INFO)parrz2->pdata)->pkey;
+		k = -1;
+		psib = ((P_BPT_KEY)parent->keyarr.pdata)->pchild;
 	}
+
+	if (_treIsLeafBPTNode(pnode))
+	{
+		/* Detach key chain in leaf. */
+		pnode->pnext = psib->pnext;
+
+		/* Append sibling to pnode.  */
+		memcpy(&pnode->keynum[(P_BPT_KEY)pnode->keyarr.pdata], psib->keyarr.pdata, sizeof(BPT_KEY) * psib->keynum);
+		pnode->keynum += psib->keynum;
+	}
+	else
+	{
+		/* Downgrade parent's kth key to pnode. */
+		memcpy(&pnode->keynum[(P_BPT_KEY)pnode->keyarr.pdata], &(k + 1)[(P_BPT_KEY)parent->keyarr.pdata], sizeof(BPT_KEY));
+		if (k <= 0)
+			(pnode->keynum[(P_BPT_KEY)pnode->keyarr.pdata].pchild = (k + 1)[(P_BPT_KEY)parent->keyarr.pdata].pchild->phead)->parent = pnode;
+		++pnode->keynum;
+
+		if (0 != psib->keynum)
+		{
+			/* Copy children pointers from the right sibling to pnode. */
+			memcpy(&pnode->keynum[(P_BPT_KEY)pnode->keyarr.pdata], psib->keyarr.pdata, sizeof(BPT_KEY) * psib->keynum);
+
+			/* Put sibling's first child to pnode. */
+			(pnode->keynum - 1)[(P_BPT_KEY)pnode->keyarr.pdata].pchild = psib->phead;
+			psib->phead->parent = pnode;
+
+			/* Reset sibling's children's parents one by one. */
+			for (i = 0; i < psib->keynum; ++i)
+				i[(P_BPT_KEY)psib->keyarr.pdata].pchild->parent = pnode;
+
+			/* Increase the number of keys of pnode. */
+			pnode->keynum += psib->keynum;
+		}
+	}
+
+	/* Left shift parent's key array. */
+	memmove
+	(
+		(P_BPT_KEY)parent->keyarr.pdata + k + 1,
+		(P_BPT_KEY)parent->keyarr.pdata + k + 2,
+		sizeof(BPT_KEY) * (-1 != k ? parent->keynum - k - 2 : parent->keynum - 1)
+	);
+	--parent->keynum;
+
+	/* Delete sibling after merge. */
+	treDeleteBPTNode(psib);
+
+	return pnode;
 }
 
 /* Attention:     This Is An Internal Function. No Interface for Library Users.
- * Function name: _treMergeNodesBPT
- * Description:   Merge two leaf nodes in a B-plus indexing tree.
- *                This function is used to merge pnode and it's sibling.
+ * Function name: _treRedistrubuteFromRightBPT
+ * Description:   Take keys and children pointers from pnode's right sibling by retrieving it's parent.
  * Parameters:
- *       pbpt Pointer to a B-plus tree.
- *     ppnode Pointer to a pnode which stores the pointer to a node in a B-plus tree.
- *       psib Pointer to the sibling node of pnode.
- *      phead Pointer to the header of key chain in a B-plus indexing tree.
- *     bright true  Get the right sibling of pnode.
- *            false Get the left sibling of pnode.
- * Return value:  N/A.
+ *      pnode Pointer to a node in a B-plus tree.
+ *      ipsib Parent index of pnode's right sibling.
+ * Return value:  A same pointer as pnode.
  * Caution:       Address of pnode Must Be Allocated first.
  */
-void _treMergeNodesBPT(P_BPT pbpt, P_BPTNODE * ppnode, P_BPTNODE psib, P_BPTNODE phead, bool bright)
+P_BPTNODE _treRedistrubuteFromRightBPT(P_BPTNODE pnode, size_t ipsib)
 {
-	REGISTER P_BPTNODE pnode = *ppnode;
-	if (NULL != pnode)
+	REGISTER P_BPTNODE parent = pnode->parent, ptmp, psib = ipsib[(P_BPT_KEY)parent->keyarr.pdata].pchild;
+
+	++pnode->keynum;
+
+	if (_treIsLeafBPTNode(pnode))
 	{
-		REGISTER size_t i;
-		REGISTER P_BPTNODE parent = pnode->parent;
-		REGISTER P_ARRAY_Z parrz0 = &parent->keyarr;
-		REGISTER P_ARRAY_Z parrz1 = &pnode->keyarr;
-		REGISTER P_ARRAY_Z parrz2 = &psib->keyarr;
+		(pnode->keynum - 1)[(P_BPT_KEY)pnode->keyarr.pdata].pkey = ((P_BPT_KEY)psib->keyarr.pdata)->pkey;
+		ipsib[(P_BPT_KEY)parent->keyarr.pdata].pkey = ((P_BPT_KEY)psib->keyarr.pdata + 1)->pkey;
+	}
+	else
+	{
+		(pnode->keynum - 1)[(P_BPT_KEY)pnode->keyarr.pdata].pkey = ipsib[(P_BPT_KEY)parent->keyarr.pdata].pkey;
+		ipsib[(P_BPT_KEY)parent->keyarr.pdata].pkey = ((P_BPT_KEY)psib->keyarr.pdata)->pkey;
 
-		/* Locate pnode entry in parent. */
-		for (i = 0; i < strLevelArrayZ(parrz0); ++i)
+		((pnode->keynum - 1)[(P_BPT_KEY)pnode->keyarr.pdata].pchild = psib->phead)->parent = pnode;
+	}
+
+	/* Left shift sibling's key array. */
+	ptmp = ((P_BPT_KEY)psib->keyarr.pdata)->pchild;
+	memmove(psib->keyarr.pdata, (P_BPT_KEY)psib->keyarr.pdata + 1, sizeof(BPT_KEY) * (psib->keynum - 1));
+	psib->phead = ptmp;
+	--psib->keynum;
+
+	return pnode;
+}
+
+/* Attention:     This Is An Internal Function. No Interface for Library Users.
+ * Function name: _treRedistrubuteFromLeftBPT
+ * Description:   Take keys and children pointers from pnode's left sibling by retrieving it's parent.
+ * Parameters:
+ *      pnode Pointer to a node in a B-plus tree.
+ *      ipsib Parent index of pnode's left sibling.
+ * Return value:  A same pointer as pnode.
+ * Caution:       Address of pnode Must Be Allocated first.
+ */
+P_BPTNODE _treRedistrubuteFromLeftBPT(P_BPTNODE pnode, size_t ipsib)
+{
+	REGISTER P_BPTNODE parent = pnode->parent, psib;
+
+	++pnode->keynum;
+
+	if (ipsib > 0)
+		psib = (ipsib - 1)[(P_BPT_KEY)parent->keyarr.pdata].pchild;
+	else
+	{
+		psib = parent->phead;
+
+		/* Right shift pnode's key array. */
+		memmove((P_BPT_KEY)pnode->keyarr.pdata + 1, pnode->keyarr.pdata, sizeof(BPT_KEY) * (pnode->keynum - 2));
+	}
+
+	if (_treIsLeafBPTNode(pnode))
+	{
+		ipsib[(P_BPT_KEY)parent->keyarr.pdata].pkey = ((P_BPT_KEY)pnode->keyarr.pdata)->pkey = (psib->keynum - 1)[(P_BPT_KEY)psib->keyarr.pdata].pkey;
+	}
+	else
+	{
+		((P_BPT_KEY)pnode->keyarr.pdata)->pkey = ipsib[(P_BPT_KEY)parent->keyarr.pdata].pkey;
+		ipsib[(P_BPT_KEY)parent->keyarr.pdata].pkey = (psib->keynum - 1)[(P_BPT_KEY)psib->keyarr.pdata].pkey;
+
+		pnode->phead = (psib->keynum - 1)[(P_BPT_KEY)psib->keyarr.pdata].pchild;
+		pnode->phead->parent = pnode;
+	}
+
+	--psib->keynum;
+
+	return pnode;
+}
+
+/* Attention:     This Is An Internal Function. No Interface for Library Users.
+ * Function name: _treRemovalFixupBPT
+ * Description:   Fix the entire B-plus tree after removal.
+ * Parameters:
+ *       pbpt Pointer to the B-plus indexing tree from caller.
+ *      pnode Pointer to a node in a B-plus tree.
+ *       hdeg Half value of degree of the current B-plus tree.
+ * Return value:  N/A.
+ * Caution:       Address of pbpt and pnode Must Be Allocated first.
+ */
+void _treRemovalFixupBPT(P_BPT pbpt, P_BPTNODE pnode, size_t hdeg)
+{
+	if (pnode->keynum < hdeg)
+	{
+		if (NULL == pnode->parent)
 		{
-			if (i[(_P_BPT_KEY_INFO)parrz0->pdata].pchild == pnode)
-				break;
-		}
-
-		/* Rewind index if it exceeds the range of array, in this case, pnode is its parent's phead. */
-		if (strLevelArrayZ(parrz0) == i)
-			i = 0;
-
-		/* Reallocate the key array of sibling node. */
-		strResizeArrayZ(parrz2, strLevelArrayZ(parrz2) + strLevelArrayZ(parrz1), sizeof(_BPT_KEY_INFO));
-
-		if (bright) /* Right toward fusing. */
-		{
-			if (_treIsLeafBPTNode(pnode))
+			if (0 == pnode->keynum)
 			{
-				if (phead != pnode)
-				{
-					while (NULL != phead) /* Locate the previous item. */
-					{
-						if (phead->pnext == pnode)
-							break;
+				if (NULL != (*pbpt = pnode->phead))
+					(*pbpt)->parent = NULL;
 
-						phead = phead->pnext;
-					}
-
-					if (NULL != phead)
-						phead->pnext = psib;
-				}
-
-				/* Alter header pointer in parent node. */
-				if (parent->phead == pnode)
-					parent->phead = ((_P_BPT_KEY_INFO)parrz0->pdata)->pchild;
-
-				/* Move sibling key array right to leave spaces. */
-				memmove((_P_BPT_KEY_INFO)parrz2->pdata + strLevelArrayZ(parrz1), parrz2->pdata, sizeof(_BPT_KEY_INFO) * (strLevelArrayZ(parrz2) - strLevelArrayZ(parrz1)));
-
-				/* Copy entire key array in pnode to sibling. */
-				memcpy(parrz2->pdata, parrz1->pdata, sizeof(_BPT_KEY_INFO) * strLevelArrayZ(parrz1));
+				treDeleteBPTNode(pnode);
 			}
 		}
-		else /* Left toward fusing. */
-		{
-			if (_treIsLeafBPTNode(pnode) && psib->pnext == pnode)
-				psib->pnext = pnode->pnext; /* Detach pnode in key chain. */
-
-			/* Copy entire key array in pnode to sibling. */
-			memcpy((_P_BPT_KEY_INFO)parrz2->pdata + (strLevelArrayZ(parrz2) - strLevelArrayZ(parrz1)), parrz1->pdata, sizeof(_BPT_KEY_INFO) * strLevelArrayZ(parrz1));
-		}
-
-		if (strLevelArrayZ(parrz0) > 1)
-		{
-			/* Left shift key value in parent. */
-			memcpy(&i[(_P_BPT_KEY_INFO)parrz0->pdata], &(i + 1)[(_P_BPT_KEY_INFO)parrz0->pdata], sizeof(_BPT_KEY_INFO) * (strLevelArrayZ(parrz0) - 1 - i));
-
-			/* Shrink the key array in parent. */
-			strResizeArrayZ(parrz0, strLevelArrayZ(parrz0) - 1, sizeof(_BPT_KEY_INFO));
-		}
-		else /* Parent is dead, set child as parent. */
-		{
-			strFreeArrayZ(parrz0);
-			pnode->parent->phead = psib;
-		}
-
-		/* If the tree had only one root node, we could not delete the same node twice. */
-		if (pnode != *pbpt)
-		{
-			treDeleteBPTNode(pnode); /* Delete pnode. */
-			*ppnode = NULL;
-		}
-	}
-}
-
-/* Attention:     This Is An Internal Function. No Interface for Library Users.
- * Function name: _treRemoveKeyFromArrayBPT
- * Description:   Remove a key from the array in a node.
- * Parameters:
- *      pnode Pointer to a B-plus indexing tree node.
- *       pkey A pointer value which stores the indexing key.
- *     cbfcmp Pointer to a callback function that compares data for keys.
- *            Please refer to svdef.h to see more details about type CBF_COMPARE.
- * Return value:  Value of index plus 1 of the element which has been removed.
- *                If function returned 0, that meant nothing had been deleted from array.
- * Caution:       Address of pnode Must Be Allocated first.
- */
-size_t _treRemoveKeyFromArrayBPT(P_BPTNODE pnode, const void * pkey, CBF_COMPARE cbfcmp)
-{
-	REGISTER ptrdiff_t l = -1, m, r = (ptrdiff_t) strLevelArrayZ(&pnode->keyarr);
-	REGISTER _P_BPT_KEY_INFO p = (_P_BPT_KEY_INFO) pnode->keyarr.pdata;
-
-	/* Use EBS_LST_LE method to binary search and locate a suitable index for deletion. */
-	while (l + 1 < r)
-	{
-		m = (l + r) >> 1;
-
-		if (cbfcmp(pkey, (p + m)->pkey) >= 0)
-			l = m;
 		else
-			r = m;
-	}
-
-	if (l > -1)
-	{
-		if (0 == cbfcmp(pkey, (p + l)->pkey)) /* Make sure l leads the correct key that we want to remove. */
 		{
-			strRemoveItemArrayZ(&pnode->keyarr, sizeof(_BPT_KEY_INFO), l, true);
-			return (size_t)(l + 1);
+			REGISTER size_t k;
+			REGISTER P_BPTNODE parent = pnode->parent, ptmp;
+
+			/* Locate pnode entry in parent. */
+			for (k = 0; k < parent->keynum; ++k)
+			{
+				if (k[(P_BPT_KEY)parent->keyarr.pdata].pchild == pnode)
+					break;
+			}
+
+			if (k == parent->keynum && parent->keynum > 0 && ((P_BPT_KEY)parent->keyarr.pdata)->pchild->keynum > hdeg)
+			{
+				_treRedistrubuteFromRightBPT(pnode, 0);
+			}
+			else if (k > 0 && k < parent->keynum && (k - 1)[(P_BPT_KEY)parent->keyarr.pdata].pchild->keynum > hdeg)
+			{
+				_treRedistrubuteFromLeftBPT(pnode, k);
+			}
+			else if (k < parent->keynum - 1 && (k + 1)[(P_BPT_KEY)parent->keyarr.pdata].pchild->keynum > hdeg)
+			{
+				_treRedistrubuteFromRightBPT(pnode, k + 1);
+			}
+			else if (0 == k)
+			{
+				ptmp = _treMergeFromRightBPT(pnode->parent->phead);
+				_treRemovalFixupBPT(pbpt, ptmp->parent, hdeg);
+			}
+			else
+			{
+				if (parent->keynum == k)
+					ptmp = _treMergeFromRightBPT(parent->phead);
+				else
+					ptmp = _treMergeFromRightBPT((k - 1)[(P_BPT_KEY)parent->keyarr.pdata].pchild);
+
+				_treRemovalFixupBPT(pbpt, ptmp->parent, hdeg);
+			}
 		}
 	}
-	return 0;
 }
 
 /* Attention:     This Is An Internal Function. No Interface for Library Users.
@@ -2203,8 +2152,9 @@ size_t _treRemoveKeyFromArrayBPT(P_BPTNODE pnode, const void * pkey, CBF_COMPARE
  * Description:   This function is a callee of function treRemoveBPT.
  * Parameters:
  *       pbpt Pointer to a B-plus indexing tree.
- *      pnode Pointer to the left most leaf in a B-plus tree.
- *       hdeg A half value of degree of node in B-plus indexing tree which is the value of degree divided by 2.
+ *      pnode Pointer to the root node in a B-plus tree when calling.
+ *     degree Degree of each node in a B-plus indexing tree inherited from caller.
+ *            Value of degree shall be greater than or equal to 3.
  *       pkey Pointer to an element which is stored in the B-plus tree.
  *     cbfcmp Pointer to a callback function that compares data for keys.
  *            Please refer to svdef.h to see more details about type CBF_COMPARE.
@@ -2212,69 +2162,89 @@ size_t _treRemoveKeyFromArrayBPT(P_BPTNODE pnode, const void * pkey, CBF_COMPARE
  *                false Removal failed.
  * Caution:       Address of pbpt Must Be Allocated first.
  */
-bool _treBPTRemovePuppet(P_BPT pbpt, P_BPTNODE pnode, const size_t hdeg, const void * pkey, CBF_COMPARE cbfcmp)
+bool _treBPTRemovePuppet(P_BPT pbpt, P_BPTNODE pnode, const size_t degree, const void * pkey, CBF_COMPARE cbfcmp)
 {
-	REGISTER bool   d;
-	REGISTER size_t i;
-	REGISTER P_BPTNODE phead  = _treLocateKeyChainHeaderBPT(pbpt);
-	REGISTER P_BPTNODE parent = pnode->parent;
+	if (NULL != pnode)
+	{
+		REGISTER ptrdiff_t l = -1, m, r = (ptrdiff_t)pnode->keynum;
+		REGISTER P_BPT_KEY p = (P_BPT_KEY)pnode->keyarr.pdata;
 
-	if (0 == strLevelArrayZ(&pnode->keyarr)) /* Pump pnode->phead onto pnode when pnode has no keys in its array. */
-	{
-		if 
-		(
-			NULL != pnode->phead &&
-			NULL != strResizeArrayZ(&pnode->keyarr, strLevelArrayZ(&pnode->phead->keyarr), sizeof(_BPT_KEY_INFO)) &&
-			NULL != strCopyArrayZ(&pnode->keyarr, &pnode->phead->keyarr, sizeof(_BPT_KEY_INFO))
-		)
+		/* Use EBS_LST_LE method to binary search. */
+		while (l + 1 < r)
 		{
-			treDeleteBPTNode(pnode->phead);
-			pnode->phead = NULL;
-		}
-	}
-	else if (0 == (i = _treRemoveKeyFromArrayBPT(pnode, pkey, cbfcmp))) /* Remove the entry. */
-	{
-		return false; /* Removal failure. */
-	}
-	else if (strLevelArrayZ(&pnode->keyarr) < hdeg && pnode != *pbpt) /* pnode has fewer number of keys than hdeg in its array. */
-	{
-		P_BPTNODE psibl = NULL, psibr = NULL;
+			m = (l + r) >> 1;
 
-		psibr = _treGetSiblingNodeBPT(pnode, (d = RIGHT)); /* Fetch sibling node. */
-		if (NULL == psibr)
-		{
-			psibl = _treGetSiblingNodeBPT(pnode, (d = LEFT));
-			if (NULL == psibl)
-				return false; /* Error occurred while pnode has no sibling. */
+			if (cbfcmp(pkey, (p + m)->pkey) >= 0)
+				l = m;
+			else
+				r = m;
 		}
 
-		/* Promote pkey from right sibling to parent when pnode is not parent->phead. */
-		if (1 == i && parent->phead != pnode)
-			((_P_BPT_KEY_INFO)parent->keyarr.pdata)->pkey = ((_P_BPT_KEY_INFO)pnode->keyarr.pdata)->pkey;
-
-		/* Borrow a key from sibling node when the sibling has more than a half degree number of keys. */
-		if (NULL != psibr && strLevelArrayZ(&psibr->keyarr) > hdeg)
+		if (!_treIsLeafBPTNode(pnode))
 		{
-			_treRightRedistributeNodesBPT(pnode, psibr);
+			if (l <= -1)
+				_treBPTRemovePuppet(pbpt, pnode->phead, degree, pkey, cbfcmp);
+			else
+				_treBPTRemovePuppet(pbpt, l[(P_BPT_KEY)pnode->keyarr.pdata].pchild, degree, pkey, cbfcmp);
 		}
-		else /* Merge node and its sibling if the sibling has less than a half degree number of keys. */
+		else
 		{
-			if (NULL != psibr && strLevelArrayZ(&psibr->keyarr) <= hdeg)
-				_treMergeNodesBPT(pbpt, &pnode, psibr, phead, true);
-			else if (NULL != psibl && strLevelArrayZ(&psibl->keyarr) <= hdeg)
-				_treMergeNodesBPT(pbpt, &pnode, psibl, phead, false);
+			if (CBF_CMP_EQUAL == cbfcmp(pkey, l[(P_BPT_KEY)pnode->keyarr.pdata].pkey))
+			{
+				if (pnode->keynum > 0)
+				{
+					--pnode->keynum;
+					memmove
+					(
+						pnode->keyarr.pdata + l * sizeof(BPT_KEY),
+						pnode->keyarr.pdata + (l + 1) * sizeof(BPT_KEY),
+						(pnode->keynum - l) * sizeof(BPT_KEY)
+					);
+				}
+
+				if (l <= 0 && NULL != pnode->parent)
+				{
+					REGISTER size_t j;
+					REGISTER PUCHAR pmk; /* Pointer to a minimal key. */
+					REGISTER P_BPTNODE parent = pnode->parent, ptmp;
+
+					/* Locate pnode entry in parent. */
+					for (j = 0; j < parent->keynum && j[(P_BPT_KEY)parent->keyarr.pdata].pchild != pnode; ++j);
+
+					if (0 == pnode->keynum)
+					{
+						if (j == parent->keynum)
+							pmk = NULL;
+						else
+						{
+							ptmp = j[(P_BPT_KEY)parent->keyarr.pdata].pchild;
+							pmk = ((P_BPT_KEY)ptmp->keyarr.pdata)->pkey;
+						}
+					}
+					else
+					{
+						pmk = ((P_BPT_KEY)pnode->keyarr.pdata)->pkey;
+					}
+
+					while (NULL != parent)
+					{
+						if (j != parent->keynum && CBF_CMP_EQUAL == cbfcmp(pkey, j[(P_BPT_KEY)parent->keyarr.pdata].pkey))
+							j[(P_BPT_KEY)parent->keyarr.pdata].pkey = pmk;
+
+						ptmp = parent->parent;
+						j = 0;
+
+						if (NULL != ptmp && ptmp->keynum > 0)
+							for (j = 0; j < ptmp->keynum - 1 && j[(P_BPT_KEY)ptmp->keyarr.pdata].pchild != parent; ++j);
+
+						parent = ptmp;
+					}
+				}
+				_treRemovalFixupBPT(pbpt, pnode, degree >> 1);
+			}
+			else return false;
 		}
 	}
-
-	if (NULL != pnode && pnode == *pbpt && 0 == strLevelArrayZ(&pnode->keyarr))
-	{
-		treDeleteBPTNode(pnode);
-		*pbpt = NULL;
-	}
-
-	if (NULL != parent)
-		_treBPTRemovePuppet(pbpt, parent, hdeg, pkey, cbfcmp);
-
 	return true;
 }
 
@@ -2282,7 +2252,7 @@ bool _treBPTRemovePuppet(P_BPT pbpt, P_BPTNODE pnode, const size_t hdeg, const v
  * Description:   Remove a key from a B-plus indexing tree.
  * Parameters:
  *       pbpt Pointer to B-plus indexing tree.
- *     degree Degree of nodes in B-plus indexing tree.
+ *     degree Degree of each node in a B-plus indexing tree.
  *            Value of degree shall be greater than or equal to 3.
  *       pkey Pointer to an element which is stored in the B-plus tree.
  *            Note that the value of pkey itself doesn't need to be stored in tree.
@@ -2291,6 +2261,9 @@ bool _treBPTRemovePuppet(P_BPT pbpt, P_BPTNODE pnode, const size_t hdeg, const v
  * Return value:  true  Removal succeeded.
  *                false Removal failed.
  * Caution:       Address of pbpt Must Be Allocated first.
+ * Tip:           The removal of this B-plus tree implementation refers to here:
+ *                https://www.cs.usfca.edu/~galles/visualization/BPlusTree.html
+ *                Thanks to Prof. David Galles from the computer science department of the University of San Francisco.
  */
 bool treRemoveBPT(P_BPT pbpt, const size_t degree, const void * pkey, CBF_COMPARE cbfcmp)
 {
@@ -2298,7 +2271,7 @@ bool treRemoveBPT(P_BPT pbpt, const size_t degree, const void * pkey, CBF_COMPAR
 	{
 		REGISTER P_BPTNODE pnode;
 		if (NULL != (pnode = _treLocateKeyInLeafBPT(pbpt, pkey, cbfcmp)))
-			return _treBPTRemovePuppet(pbpt, pnode, degree >> 1, pkey, cbfcmp);
+			return _treBPTRemovePuppet(pbpt, pnode, degree, pkey, cbfcmp);
 	}
 	return false;
 }

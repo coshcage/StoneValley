@@ -116,7 +116,7 @@ P_SET_T  setCreateTFromA        (P_SET_A paset,  size_t       size,   CBF_COMPAR
 P_SET_H  setCreateHFromT        (P_SET_T ptset,  size_t       size,   size_t       buckets,   CBF_HASH            cbfhsh,  CBF_COMPARE cbfmch);
 P_SET_T  setCreateTFromH        (P_SET_H phset,  size_t       size,   CBF_COMPARE  cbfcmp);
 
-/* Macros for function inline to accelerate execution speed. */
+/* Macros for inline functions to accelerate execution speed. */
 /* Macros for array represented sets. */
 #define setInitA_M(pset_M, size_M) \
 	(((pset_M)->num = 0, 0 == (size_M)) ? (void *)((pset_M)->pdata = NULL) : (void *)((pset_M)->pdata = (PUCHAR) malloc(size_M)))

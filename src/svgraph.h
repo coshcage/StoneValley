@@ -111,7 +111,7 @@ int        grpBreadthFirstSearchM   (P_GRAPH_M pgrp,    size_t       vid,     CB
 P_GRAPH_L  grpCreateLFromM          (P_GRAPH_M pgrpm);
 P_GRAPH_M  grpCreateMFromL          (P_GRAPH_L pgrpl);
 
-/* Macros for function inline to accelerate execution speed. */
+/* Macros for inline functions to accelerate execution speed. */
 /* Functions in svgraph.c. */
 /* Macros for adjacent matrix graphs. */
 #define grpCopyM_M(pdest_M, psrc_M) (NULL != strCopyMatrix((pdest_M), (psrc_M), sizeof(size_t)))

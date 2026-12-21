@@ -78,7 +78,7 @@ P_NODE_D   quePopDL         (void *     pitem,  size_t       size,  P_DEQUE_DL p
 P_NODE_D   queInjectDL      (P_DEQUE_DL pdeque, const void * pitem, size_t     size);
 P_NODE_D   queEjectDL       (void *     pitem,  size_t       size,  P_DEQUE_DL pdeque);
 
-/* Macros for function inline to accelerate execution speed. */
+/* Macros for inline functions to accelerate execution speed. */
 /* Functions in svqueue.c. */
 #define queIsInitialAC_M(pqueac_M) ((pqueac_M)->front == (pqueac_M)->rear)
 #define queUsageAC_M(pqueac_M) ((pqueac_M)->front > (pqueac_M)->rear ? \

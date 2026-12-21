@@ -2,7 +2,7 @@
  * Name:        svtree.h
  * Description: Trees interface.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0809171737V1204261844L00641
+ * File ID:     0809171737V1221260950L00645
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -45,7 +45,7 @@ typedef P_NODE_D * P_BYTREE;   /* Pointer to a binary tree. */
 /* It says a binary tree node is actually identical to a double pointer node. */
 #define ENT_TNODE_BY ENT_DOUBLE
 
-/* Align a NODE_D structure to the head of BSTNODE structure,
+/* Align a NODE_D structure onto the head of BSTNODE structure,
  * then put the rest of node's information such as parameter and parent pointer after the NODE_D structure,
  * so that we are able to traverse a binary tree and cope with a BSTNODE structure simultaneously.
  */
@@ -95,8 +95,16 @@ typedef struct st_BPTNODE {
 	struct st_BPTNODE * parent; /* A pointer to parent node. */
 	struct st_BPTNODE * pnext;  /* A pointer to the next node. */
 	struct st_BPTNODE * phead;  /* A pointer to left child node. */
-	ARRAY_Z             keyarr; /* Array of keys and children pointers. */
+	size_t /* Stuffs */ keynum; /* Number of keys being used in array. */
+	ARRAY_Z /* Space */ keyarr; /* Array of keys and children pointers. */
+	/* Each element in the above array is of type BPT_KEY. */
 } BPTNODE, * P_BPTNODE, * BPT, ** P_BPT;
+
+/* Key and child pointer for element in the array of a B-plus tree node. */
+typedef struct _st_BPT_KEY {
+	PUCHAR    pkey;   /* Key pointer. */
+	P_BPTNODE pchild; /* Child pointer. */
+} BPT_KEY, * P_BPT_KEY;
 
 /* An enumeration for tree traversal methods. */
 typedef enum en_TvsMtd {
@@ -223,9 +231,9 @@ P_RBTNODE       treCopyRBT             (P_RBTNODE       proot,   size_t       si
 void            treInsertRBT           (P_RBT           prbt,    const void * pitem,   size_t       size,    CBF_COMPARE  cbfcmp);
 void            treRemoveRBT           (P_RBT           prbt,    const void * pitem,   CBF_COMPARE  cbfcmp);
 /* Functions for B-plus trees. */
-void            treInitBPTNode_O       (P_BPTNODE       pnode,   P_BPTNODE    parent,  P_BPTNODE    pnext);
+void *          treInitBPTNode_O       (P_BPTNODE       pnode,   const size_t degree,  P_BPTNODE    parent,  P_BPTNODE    pnext);
 void            treFreeBPTNode_O       (P_BPTNODE       pnode);
-P_BPTNODE       treCreateBPTNode       (P_BPTNODE       parent,  P_BPTNODE    pnext);
+P_BPTNODE       treCreateBPTNode       (const size_t    degree,  P_BPTNODE    parent,  P_BPTNODE    pnext);
 void            treDeleteBPTNode_O     (P_BPTNODE       pnode);
 void            treInitBPT_O           (P_BPT           pbpt);
 void            treFreeBPT             (P_BPT           pbpt);
@@ -249,7 +257,7 @@ P_ARRAY_Z       treCreateHuffmanTable  (const char *    str,     size_t       nu
 P_BITSTREAM     treHuffmanEncode       (P_ARRAY_Z       ptable,  const char * str,    size_t        num);
 P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pbstm);
 
-/* Macros for function inline to accelerate execution speed. */
+/* Macros for inline functions to accelerate execution speed. */
 /* Functions in svbytree.c. */
 #define treInitBY_M(ptreb_M) do { \
 	(*(ptreb_M)) = NULL; \
@@ -316,12 +324,13 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
 	free(prbt_M); \
 } while (0)
 /* Macros for B-plus trees. */
-#define treInitBPTNode_M(pnode_M, parent_M, pnext_M) do { \
-	(pnode_M)->parent = parent_M; \
-	(pnode_M)->pnext  = pnext_M; \
-	(pnode_M)->phead  = NULL; \
-	strInitArrayZ(&(pnode_M)->keyarr, 0, 0); \
-} while (0)
+#define treInitBPTNode_M(pnode_M, degree_M, parent_M, pnext_M) ( \
+	(pnode_M)->parent = (parent_M), \
+	(pnode_M)->pnext  = (pnext_M), \
+	(pnode_M)->phead  = NULL, \
+	(pnode_M)->keynum = (degree_M), \
+	strInitArrayZ(&(pnode_M)->keyarr, (degree_M), sizeof(BPT_KEY)) \
+)
 #define treFreeBPTNode_M(pnode_M) do { \
 	if (0 != strLevelArrayZ(&(pnode_M)->keyarr)) \
 		strFreeArrayZ(&(pnode_M)->keyarr); \
@@ -330,7 +339,6 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
 	treFreeBPTNode_M(pnode_M); \
 	free(pnode_M); \
 } while (0)
-#define _treIsLeafBPTNode_M(pnode_M) (NULL == (pnode_M)->phead)
 #define treInitBPT_M(pbpt_M) do { \
 	*(pbpt_M) = NULL; \
 } while (0)
@@ -386,7 +394,6 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
 	#define treInitBPTNode       treInitBPTNode_O
 	#define treFreeBPTNode       treFreeBPTNode_O
 	#define treDeleteBPTNode     treDeleteBPTNode_O
-	#define _treIsLeafBPTNode    _treIsLeafBPTNode_M
 	#define treInitBPT           treInitBPT_M
 	#define treDeleteBPT         treDeleteBPT_O
 	/* Macros for tries. */
@@ -425,7 +432,6 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
 	#define treInitBPTNode       treInitBPTNode_M
 	#define treFreeBPTNode       treFreeBPTNode_M
 	#define treDeleteBPTNode     treDeleteBPTNode_M
-	#define _treIsLeafBPTNode    _treIsLeafBPTNode_M
 	#define treInitBPT           treInitBPT_M
 	#define treDeleteBPT         treDeleteBPT_M
 	/* Macros for tries. */
@@ -463,7 +469,6 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
 	#define treInitBPTNode       treInitBPTNode_O
 	#define treFreeBPTNode       treFreeBPTNode_M
 	#define treDeleteBPTNode     treDeleteBPTNode_O
-	#define _treIsLeafBPTNode    _treIsLeafBPTNode_M
 	#define treInitBPT           treInitBPT_M
 	#define treDeleteBPT         treDeleteBPT_M
 	/* Macros for tries. */
@@ -501,7 +506,6 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
 	#define treInitBPTNode       treInitBPTNode_O
 	#define treFreeBPTNode       treFreeBPTNode_O
 	#define treDeleteBPTNode     treDeleteBPTNode_O
-	#define _treIsLeafBPTNode    _treIsLeafBPTNode_O
 	#define treInitBPT           treInitBPT_O
 	#define treDeleteBPT         treDeleteBPT_O
 	/* Macros for tries. */
@@ -583,7 +587,7 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
  *  | | |   |NULL__|parent___________|P_BPTNODE|
  *  | | |   |NULL__|pnext____________|P_BPTNODE|
  *  | | | +<-*_____|phead____________|P_BPTNODE|:(Internal node)
- *  | | | V |______|keyarr___________|ARRAY_Z__| +>+__BPT_KEY_INFO______ ____________________
+ *  | | | V |______|keyarr___________|ARRAY_Z__| +>+_BPT_KEY____________ ____________________
  *  | | | | |  type|             name|    value| | |PUCHAR____|P_BPTNODE|PUCHAR____|P_BPTNODE|
  *  | | | | |size_t|______________num|________2| | |pkey______|pchild___|pkey______|pchild___|
  *  | | | | |PUCHAR|____________pdata|________*->+ |0x0000FFF8|*________|0x0000FFF0|*________|
@@ -593,7 +597,7 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
  *  | | +<---*_____|parent___________|P_BPTNODE|                       |__   _______|
  *  | | +<---*_____|pnext____________|P_BPTNODE|:(List head)              | |
  *  | | V   |NULL__|phead____________|P_BPTNODE|:(Leaf node)              | |
- *  | | |   |______|keyarr___________|ARRAY_Z__| +>+__BPT_KEY_INFO______  | |
+ *  | | |   |______|keyarr___________|ARRAY_Z__| +>+_BPT_KEY____________  | |
  *  | | |   |  type|             name|    value| | |PUCHAR____|P_BPTNODE| | |
  *  | | |   |size_t|______________num|________1| | |pkey______|pchild___| | |
  *  | | |   |PUCHAR|____________pdata|________*->+ |0x0000FFF4|NULL_____| | |
@@ -606,7 +610,7 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
  *  | +<-----*_____|parent___________|P_BPTNODE|                            |
  *  | +<-----*_____|pnext____________|P_BPTNODE|                            |
  *  | V     |NULL__|phead____________|P_BPTNODE|:(Leaf node)                |
- *  | |     |______|keyarr___________|ARRAY_Z__| +>+__BPT_KEY_INFO______    |
+ *  | |     |______|keyarr___________|ARRAY_Z__| +>+_BPT_KEY____________    |
  *  | |     |  type|             name|    value| | |PUCHAR____|P_BPTNODE|   |
  *  | |     |size_t|______________num|________1| | |pkey______|pchild___|   |
  *  | |     |PUCHAR|____________pdata|________*->+ |0x0000FFF8|NULL_____|   |
@@ -619,14 +623,14 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
  *  +<-------*_____|parent___________|P_BPTNODE|
  *          |NULL__|pnext____________|P_BPTNODE|:(List tail)
  *          |NULL__|phead____________|P_BPTNODE|:(Leaf node)
- *          |______|keyarr___________|ARRAY_Z__| +>+__BPT_KEY_INFO______
+ *          |______|keyarr___________|ARRAY_Z__| +>+_BPT_KEY____________
  *          |  type|             name|    value| | |PUCHAR____|P_BPTNODE|
  *          |size_t|______________num|________1| | |pkey______|pchild___|
  *          |PUCHAR|____________pdata|________*->+ |0x0000FFF0|NULL_____|
  * The   ___________________________________________|
  * Data /                                           Fly to data array to index.
  * Array____________________________________  Note that this B-plus tree implementation actually stores pointers rather than keys.
- * |Address|0x0000FFF0|0x0000FFF4|0x0000FFF8| Therefore, keys must be stored in another place in memory typically an array.
+ * |Address|0x0000FFF0|0x0000FFF4|0x0000FFF8| Therefore, keys must be stored in another place in memory, typically, an array.
  * |Data___|_________3|_________1|_________2| Furthermore, keys alteration without noticing the B-plus tree can cause this tree fails to index.
  *
  * This is the equivalent B-plus tree to the aforementioned one.

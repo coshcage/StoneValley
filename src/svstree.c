@@ -2,7 +2,7 @@
  * Name:        svstree.c
  * Description: Search trees.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0809171737I1221262020L02703
+ * File ID:     0809171737I1221262020L02701
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -1573,8 +1573,7 @@ bool _treInsertKeyIntoArrayBPT(P_BPTNODE pnode, const void * pkey, P_BPTNODE pch
  *                #include "svtree.h"
  *                #define DEG 5
  *                int cbftvs(void * pitem, size_t param) {
- *                    DISUSE(param);
- *                    printf("%d", *(int *)pitem);
+ *                    DISUSE(param); printf("%d", *(int *)pitem);
  *                    return CBF_CONTINUE;
  *                }
  *                int main(void) {
@@ -1777,8 +1776,7 @@ bool _treMakeKeyChainBPT(P_QUEUE_L pquel, const size_t degree, P_BPTNODE * pprev
  *                #define DEG 5
  *                #define NUM 10
  *                int cbftvs(void * pitem, size_t param) {
- *                    DISUSE(param);
- *                    printf("%d", *(int *)pitem);
+ *                    DISUSE(param); printf("%d", *(int *)pitem);
  *                    return CBF_CONTINUE;
  *                } // px and py takes (PUCHAR *), indirect twice to sort back pointers.
  *                int cbfcmp(const void * px, const void * py) {

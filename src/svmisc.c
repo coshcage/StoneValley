@@ -2,7 +2,7 @@
  * Name:        svmisc.c
  * Description: Miscellaneous data structures.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0306170948D1202260929L01086
+ * File ID:     0306170948D1222261614L01130
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -508,6 +508,50 @@ void strBitStreamReverse(P_BITSTREAM pbstm)
  * Authors of these two books are P.J. Plauger and Mark Allen Weiss.
  * And of course thanks for their ideas and codes! :)
  */
+
+/* Function name: svCountingSortCharacterString
+ * Description:   Counting sort algorithm for character string.
+ * Parameters:
+ *      pdest Pointer to a buffer which has the same length to pbase as num to store the sorting result.
+ *      pbase Pointer to the first character of the string to be sorted.
+ *        num Number of characters in both pdest and pbase pointed strings.
+ * Return value:  N/A.
+ * Caution:       Buffer of pdest and pbase pointed shall never overlap.
+ *                Counting sort is stable.
+ * Tip:           The time complexity of counting sort is O(n) which should outperform most other sorting algorithms.
+ * Usage:         <test.c>
+ *                #include <stdio.h>
+ *                #include <string.h>
+ *                #include "svstring.h"
+ *                int main() {
+ *                    char a[] = "skafgdhjsagfdjas";
+ *                    char d[] = "                ";
+ *                    svCountingSortCharacterString(d, a, sizeof(a) - sizeof(a[0]));
+ *                    memcpy(a, d, sizeof(a) - sizeof(a[0]));
+ *                    printf("%s\n", a);
+ *                    return 0;
+ *                }
+ */
+void svCountingSortCharacterString(char * pdest, char * pbase, size_t num)
+{
+	const size_t k = (size_t)UCHAR_MAX + 1;
+	if (pdest + num <= pbase || pdest >= pbase + num)
+	{
+		REGISTER size_t i;
+		UCHART cnt[k];
+		
+		memset(cnt, 0, sizeof(cnt));
+		
+		for (i = 0; i < num; ++i)
+			++cnt[(UCHART)pbase[i]];
+			
+		for (i = 1; i < k; ++i)
+			cnt[i] += cnt[i - 1];
+		
+		for (i = num; i > 0; --i)
+			pdest[--cnt[(UCHART)pbase[i - 1]]] = pbase[i - 1];
+	}
+}
 
 /* Function name: svShellSort
  * Description:   Shell sort algorithm.

@@ -2,7 +2,7 @@
  * Name:        svstring.h
  * Description: Strings interface.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0306170921Y1113262047L00548
+ * File ID:     0306170921Y1222261611L00549
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -144,6 +144,7 @@ int         svCBFCompareUnsignedInteger    (const void * px,       const void * 
 int         svCBFCompareSignedInteger      (const void * px,       const void * py);
 int         svCBFCompareUnsignedCharacter  (const void * px,       const void * py);
 int         svCBFCompareSignedCharacter    (const void * px,       const void * py);
+void        svCountingSortCharacterString  (char *       pdest,    char *       pbase,     size_t       num);
 void        svShellSort                    (void *       pbase,    void *       ptemp,     size_t       num,     size_t       size,   CBF_COMPARE cbfcmp);
 void *      svQuickSort                    (void *       pbase,    size_t       num,       size_t       size,    CBF_COMPARE  cbfcmp);
 void *      svMergeSort                    (void *       pbase,    size_t       num,       size_t       size,    CBF_COMPARE  cbfcmp);

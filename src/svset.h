@@ -2,7 +2,7 @@
  * Name:        svset.h
  * Description: Sets interface.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0901171620T1014261925L00260
+ * File ID:     0901171620T1014261925L00261
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -117,6 +117,7 @@ P_SET_H  setCreateHFromT        (P_SET_T ptset,  size_t       size,   size_t    
 P_SET_T  setCreateTFromH        (P_SET_H phset,  size_t       size,   CBF_COMPARE  cbfcmp);
 
 /* Macros for inline functions to accelerate execution speed. */
+/* Functions in svset.c. */
 /* Macros for array represented sets. */
 #define setInitA_M(pset_M, size_M) \
 	(((pset_M)->num = 0, 0 == (size_M)) ? (void *)((pset_M)->pdata = NULL) : (void *)((pset_M)->pdata = (PUCHAR) malloc(size_M)))

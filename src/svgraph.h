@@ -40,7 +40,7 @@ typedef struct st_EDGE {
 		ptrdiff_t sweight; /* Signed weight. */
 		size_t    uweight; /* Unsigned weight. */
 		size_t    weight;  /* Unsigned generic weight for common purpose. */
-	} u;
+	} u; /* Since anonymous union is standard disapproved, it got to have a name u for union. */
 } EDGE, * P_EDGE;
 
 /* Vertex record for shortest path and topological sort algorithm. */
@@ -52,7 +52,7 @@ typedef struct st_VTXREC {
 		size_t    uindegree; /* Unsigned indegree. */
 		size_t    color;     /* Vertex color. */
 		bool      flag;      /* Boolean flag. */
-	} u;
+	} u; /* Since anonymous union is standard disapproved, it got to have a name. */
 } VTXREC, * P_VTXREC;
 
 /* Adjacency list representation of graphs. */

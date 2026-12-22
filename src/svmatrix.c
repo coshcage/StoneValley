@@ -2,7 +2,7 @@
  * Name:        svmatrix.c
  * Description: Matrices.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0213191430N1110262255L01840
+ * File ID:     0213191430N1110262255L01844
  * License:     LGPLv3
  * Copyright (C) 2019-2026 John Cage
  *
@@ -585,6 +585,7 @@ bool strMultiplyMatrix(P_MATRIX ppmtx[3], void * ptemp, size_t size, CBF_ALGEBRA
  *       pmtx Pointer to a matrix.
  *       pnil Pointer to a zero element.
  *       pidt Pointer to an identity or unit element.
+ *            (*) Parameter pnil, pidt and each data in pmtx pointed matrix shall be in a same type typically float and double.
  *       size Size of each element you used.
  * pcbfagb[4] pcbfagb[0] is omitted. Usually set to NULL.
  *            pcbfagb[EMA_MUL] stores the pointer to a function that can perform multiplication.
@@ -800,11 +801,14 @@ bool strInvertMatrix(P_MATRIX pmtx, const void * pnil, const void * pidt, size_t
 /* Function name: strStandardMaxSimplexMatrix
  * Description:   This function is used to solve linear programming problem by using simplex method.
  *                Note that this function only accepts standard maximum constraint simplex and big M method.
+ *                Floats shall be as the type of each data that this function involved during calculation.
+ *                Integers are not suitable in use because simplex method is not used to solve integral linear programming.
  * Parameters:
  *       pmtx Pointer to a data matrix.
  *       pnil Pointer to a zero element.
  *       pidt Pointer to an identity or unit element.
  *       pnbm Pointer to a very small negative number whose abstract value is very big called Negative Big M.
+ *            (*) Parameter pnil, pidt, pnbm and each data in pmtx pointed matrix shall be in a same type typically float and double.
  *       size Size of each element you used.
  * pcbfagb[5] pcbfagb[EMA_ADD] stores the pointer to a function that can perform addition.
  *            pcbfagb[EMA_MUL] stores the pointer to a function that can perform multiplication.

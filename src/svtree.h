@@ -2,7 +2,7 @@
  * Name:        svtree.h
  * Description: Trees interface.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0809171737V1221260950L00645
+ * File ID:     0809171737V1221261919L00645
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -34,11 +34,11 @@
 typedef enum en_RBTColor {
 	RED,
 	BLACK
-} RBTColor;
+} RBTColor; /* RED and BLACK shall not be identical. */
 
 /* Types for binary trees. */
 typedef NODE_D     TNODE_BY;   /* Node for binary trees. */
-typedef P_NODE_D   P_TNODE_BY; /* Pointer of tree nodes. */
+typedef P_NODE_D   P_TNODE_BY; /* Pointer of binary tree nodes. */
 typedef P_NODE_D   BYTREE;     /* Binary tree. */
 typedef P_NODE_D * P_BYTREE;   /* Pointer to a binary tree. */
 
@@ -47,7 +47,7 @@ typedef P_NODE_D * P_BYTREE;   /* Pointer to a binary tree. */
 
 /* Align a NODE_D structure onto the head of BSTNODE structure,
  * then put the rest of node's information such as parameter and parent pointer after the NODE_D structure,
- * so that we are able to traverse a binary tree and cope with a BSTNODE structure simultaneously.
+ * so that we are able to traverse a binary tree and cope with a BSTNODE structure at the same time.
  */
 typedef struct st_BSTNODE { /* Binary node with additional information to from a binary search tree node. */
 	TNODE_BY knot;  /* A knot contains left and right children and the data pointer. */
@@ -55,8 +55,8 @@ typedef struct st_BSTNODE { /* Binary node with additional information to from a
 } BSTNODE, * P_BSTNODE, * BST, ** P_BST;
 
 /* Binary search tree node with parent pointer for red black tree. */
-typedef struct st_RBTNODE {
-	BSTNODE             bstn;   /* Binary search tree block. */
+typedef struct st_RBTNODE { /* Put a BSTNODE on top of this structure, so that we can treat this node as a regular binary tree node. */
+	BSTNODE /* Space */ bstn;   /* Binary search tree block. */
 	struct st_RBTNODE * parent; /* A pointer to parent node. */
 } RBTNODE, * P_RBTNODE, * RBT, ** P_RBT;
 
@@ -70,13 +70,13 @@ typedef struct st_TNODE_G {
 	PUCHAR  pdata;    /* Data pointer of a node. */
 } TNODE_G, * P_TNODE_G, * GTREE, ** P_GTREE;
 
-/* Heap tree uses a fixed array. */
+/* Binary heap tree uses a fixed array. */
 typedef struct st_HEAP_A {
 	ARRAY_Z hdarr; /* Heap data array. */
 	size_t  irear; /* Index of the last element. */
 } HEAP_A, * P_HEAP_A;
 
-/* Types for doubly linked heap tree nodes. */
+/* Types for doubly linked binary heap tree nodes. */
 typedef struct st_TNODE_HD {
 	TNODE_BY knot; /* A knot is actually a binary tree node. */
 	struct st_TNODE_HD * parent; /* Parent to the current node. */
@@ -94,10 +94,10 @@ typedef P_TNODE_HD * P_HEAP_D; /* Pointer to a binary heap tree. */
 typedef struct st_BPTNODE {
 	struct st_BPTNODE * parent; /* A pointer to parent node. */
 	struct st_BPTNODE * pnext;  /* A pointer to the next node. */
-	struct st_BPTNODE * phead;  /* A pointer to left child node. */
+	struct st_BPTNODE * phead;  /* A pointer to left most child node. */
 	size_t /* Stuffs */ keynum; /* Number of keys being used in array. */
 	ARRAY_Z /* Space */ keyarr; /* Array of keys and children pointers. */
-	/* Each element in the above array is of type BPT_KEY. */
+	/* Each element in the above array is of type BPT_KEY which is described bellow. */
 } BPTNODE, * P_BPTNODE, * BPT, ** P_BPT;
 
 /* Key and child pointer for element in the array of a B-plus tree node. */
@@ -629,13 +629,13 @@ P_ARRAY_Z       treHuffmanDecode       (P_ARRAY_Z       ptable,  P_BITSTREAM  pb
  *          |PUCHAR|____________pdata|________*->+ |0x0000FFF0|NULL_____|
  * The   ___________________________________________|
  * Data /                                           Fly to data array to index.
- * Array____________________________________  Note that this B-plus tree implementation actually stores pointers rather than keys.
- * |Address|0x0000FFF0|0x0000FFF4|0x0000FFF8| Therefore, keys must be stored in another place in memory, typically, an array.
- * |Data___|_________3|_________1|_________2| Furthermore, keys alteration without noticing the B-plus tree can cause this tree fails to index.
+ * Array____________________________________  Note that this B-plus tree implementation actually stores pointers as keys rather than values of keys.
+ * |Address|0x0000FFF0|0x0000FFF4|0x0000FFF8| Therefore, data values must be stored in another place in main memory, typically, an array.
+ * |Data___|_________3|_________1|_________2| Furthermore, data alteration without noticing the B-plus tree can cause this tree fails to index.
  *
  * This is the equivalent B-plus tree to the aforementioned one.
  * You can see that a B-plus tree stores item pointers rather than items.
- * Pointers are repeated in both internal nodes and leaves, this is the feature of B-plus trees.
+ * Pointers are repeated in both internal nodes and leaves, it is the feature of B-plus trees.
  *      ___
  *     |2|3|
  *   _/  |  \_

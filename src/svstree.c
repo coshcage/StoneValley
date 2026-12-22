@@ -2,7 +2,7 @@
  * Name:        svstree.c
  * Description: Search trees.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0809171737I1221260919L02637
+ * File ID:     0809171737I1221262020L02703
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -2264,6 +2264,72 @@ bool _treBPTRemovePuppet(P_BPT pbpt, P_BPTNODE pnode, const size_t degree, const
  * Tip:           The removal of this B-plus tree implementation refers to here:
  *                https://www.cs.usfca.edu/~galles/visualization/BPlusTree.html
  *                Thanks to Prof. David Galles from the computer science department of the University of San Francisco.
+ * Usage:         <test.c>
+ *                #include <stdio.h>
+ *                #include "svtree.h"
+ *                #include "svqueue.h"
+ *                #define DEL_DESC
+ *                #define NUM 10
+ *                #define DEG 3
+ *                void PrintBPT(P_BPT pbpt) {
+ *                    if (*pbpt != NULL) {
+ *                        P_BPTNODE pnode = *pbpt, t;
+ *                        P_QUEUE_L q;
+ *                        size_t i;
+ *                        q = queCreateL();
+ *                        queInsertL(q, &pnode, sizeof(P_BPTNODE));
+ *                        while (! queIsEmptyL(q))
+ *                        {
+ *                            queRemoveL(&pnode, sizeof(P_BPTNODE), q);
+ *                            if (NULL != (t = pnode->phead)) {
+ *                                printf("%p (*%p)", (void *)pnode, (void *)pnode->phead);
+ *                                queInsertL(q, &t, sizeof(P_BPTNODE));
+ *                            }
+ *                            else
+ *                                printf("%p ", (void *)pnode);
+ *                            for (i = 0; i < pnode->keynum; ++i) {
+ *                                printf("[%2d]", *(int *)((P_BPT_KEY)pnode->keyarr.pdata + i)->pkey);
+ *                                t = ((P_BPT_KEY)pnode->keyarr.pdata + i)->pchild;
+ *                                if (NULL != t) {
+ *                                    printf("(*%p)", (void *)t);
+ *                                    queInsertL(q, &t, sizeof(P_BPTNODE));
+ *                                }
+ *                            }
+ *                            printf(" parent:%p\n", (void *)pnode->parent);
+ *                        }
+ *                        queDeleteL(q);
+ *                    }
+ *                }
+ *                int cbftvsPrintKeys(void * pitem, size_t param) {
+ *                    DISUSE(param); printf("% 2d ", *(int *)pitem);
+ *                    return CBF_CONTINUE;
+ *                }
+ *                int main() {
+ *                    int i;
+ *                    int ak[NUM];
+ *                    P_BPT p = treCreateBPT();
+ *                    for (i = 0; i < NUM; ++i)
+ *                        ak[i] = i + 1;
+ *                    for (i = 0; i < NUM; ++i)
+ *                        if (! SV_ASSERT(treInsertBPT(p, DEG, ak + i, svCBFCompareSignedInteger)))
+ *                            return 0;
+ *                    PrintBPT(p);
+ *                    treTraverseKeyBPT(p, cbftvsPrintKeys, 0);
+ *                    printf("\n");
+ *                #ifdef DEL_DESC
+ *                    for (i = NUM - 1; i >= 0; --i)
+ *                #else
+ *                    for (i = 0; i < NUM; ++i)
+ *                #endif
+ *                    {
+ *                        if (! SV_ASSERT(NULL != treSearchDataBPT(p, ak + i, svCBFCompareSignedInteger)))
+ *                            return 0;
+ *                        if (! SV_ASSERT(treRemoveBPT(p, DEG, ak + i, svCBFCompareSignedInteger)))
+ *                            return 0;
+ *                    }
+ *                    treDeleteBPT(p);
+ *                    return 0;
+ *                }
  */
 bool treRemoveBPT(P_BPT pbpt, const size_t degree, const void * pkey, CBF_COMPARE cbfcmp)
 {

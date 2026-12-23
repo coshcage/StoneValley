@@ -2,7 +2,7 @@
  * Name:        svlist.c
  * Description: Linked lists.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0306170948C0808260000L01553
+ * File ID:     0306170948C1223261050L01607
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -83,7 +83,7 @@ int _strCBFCompareNodeDataSD(void * pitem, size_t param)
 {
 	REGISTER P_FindingInfo pfi = (P_FindingInfo)param;
 	REGISTER void * pdata;
-	
+
 	switch (pfi->ntp)
 	{
 	case ENT_SINGLE: pdata = (void *) ((P_NODE_S)pitem)->pdata; break;
@@ -91,13 +91,13 @@ int _strCBFCompareNodeDataSD(void * pitem, size_t param)
 	default:
 	return CBF_TERMINATE;
 	}
-	
+
 	if (CBF_CMP_EQUAL == pfi->cbfmch(pdata, pfi->pitem))
 	{
 		pfi->result = pitem;
 		return CBF_TERMINATE;
 	}
-	
+
 	return CBF_CONTINUE;
 }
 
@@ -123,10 +123,10 @@ int strTraverseLinkedListSC_R(LIST_S list, P_NODE_S pnil, CBF_TRAVERSE cbftvs, s
 		{
 			if (NULL == pnil)
 				pnil = list;
-			
+
 			if (CBF_CONTINUE != strTraverseLinkedListSC_R(list->pnode, pnil, cbftvs, param))
 				return CBF_TERMINATE;
-			
+
 			if (NULL != cbftvs && CBF_CONTINUE != cbftvs(list, param))
 				return CBF_TERMINATE;
 		}
@@ -156,10 +156,10 @@ int strTraverseLinkedListSC_A(LIST_S list, P_NODE_S pnil, CBF_TRAVERSE cbftvs, s
 		{
 			if (NULL == pnil)
 				pnil = list;
-			
+
 			if (NULL != cbftvs && CBF_CONTINUE != cbftvs(list, param))
 				return CBF_TERMINATE;
-			
+
 			return strTraverseLinkedListSC_A(list->pnode, pnil, cbftvs, param);
 		}
 	}
@@ -183,6 +183,7 @@ int strTraverseLinkedListSC_A(LIST_S list, P_NODE_S pnil, CBF_TRAVERSE cbftvs, s
 int strTraverseLinkedListSC_N(LIST_S list, P_NODE_S pnil, CBF_TRAVERSE cbftvs, size_t param)
 {
 	REGISTER P_NODE_S pcur;
+
 	for (pcur = list; NULL != pcur; pcur = pcur->pnode)
 	{
 		/* Break at the header of a circular list. */
@@ -193,10 +194,10 @@ int strTraverseLinkedListSC_N(LIST_S list, P_NODE_S pnil, CBF_TRAVERSE cbftvs, s
 		 */
 		if (pnil == pcur)
 			break;
-		
+
 		if (NULL != cbftvs && CBF_CONTINUE != cbftvs(pcur, param))
 			return CBF_TERMINATE;
-		
+
 		pnil = pcur;
 	}
 	return CBF_CONTINUE;
@@ -228,6 +229,7 @@ void strFreeLinkedListSC(P_LIST_S plist)
 	 * to free nodes from tail to head faster.
 	 */
 	REGISTER P_NODE_S pcur = *plist, phed = pcur, ptmp, pnil = NULL;
+
 	while (NULL != pcur)
 	{	/* Break at the header of a circular list. */
 		if (NULL != pnil && pcur == phed)
@@ -237,11 +239,13 @@ void strFreeLinkedListSC(P_LIST_S plist)
 		 */
 		if (pnil == pcur)
 			break;
+
 		ptmp = pcur->pnode;
 		pnil = pcur;
 		strDeleteNodeS(pcur);
 		pcur = ptmp;
 	}
+
 	strInitLinkedListSC(plist);
 }
 
@@ -303,6 +307,7 @@ P_NODE_S strCopyLinkedListSC(LIST_S psrc, size_t size)
 	REGISTER P_NODE_S pnew = NULL;
 	REGISTER P_NODE_S pdst = NULL;
 	P_NODE_S prtn = NULL;
+
 	while (NULL != pcur)
 	{
 		if (NULL == (pnew = strCreateNodeS(pcur->pdata, size)))
@@ -310,12 +315,16 @@ P_NODE_S strCopyLinkedListSC(LIST_S psrc, size_t size)
 			strFreeLinkedListSC(&prtn);
 			return NULL;
 		}
+
 		if (NULL == prtn)
 			prtn = pnew;
+
 		if (NULL != pdst)
 			pdst->pnode = pnew;
+
 		pdst = pnew;
 		pcur = pcur->pnode;
+
 		if (psrc == pcur) /* Circular list. */
 		{
 			bClr = true;
@@ -330,8 +339,10 @@ P_NODE_S strCopyLinkedListSC(LIST_S psrc, size_t size)
 			ptmp = pcur;
 		}
 	}
+
 	if (bClr && NULL != pnew) /* If list is a circular list, then restore it in the copy. */
 		pnew->pnode = prtn;
+
 	return prtn;
 }
 
@@ -368,25 +379,33 @@ int strCompareLinkedListSC(LIST_S listx, LIST_S listy, CBF_COMPARE cbfcmp)
 	REGISTER int rtn = CBF_CMP_EQUAL;
 	REGISTER P_NODE_S pstatx = listx;
 	REGISTER P_NODE_S pstaty = listy;
+
 	if (listx == listy)
 		return CBF_CMP_EQUAL;
+
 	if (NULL == listx)
 		return CBF_CMP_LT;
+
 	if (NULL == listy)
 		return CBF_CMP_GT;
+
 	while (NULL != listx && NULL != listy)
 	{
 		if (CBF_CMP_EQUAL != (rtn = cbfcmp(listx->pdata, listy->pdata)))
 			return rtn;
+
 		listx = listx->pnode;
 		listy = listy->pnode;
+
 		if (pstatx == listx || pstaty == listy) /* Circular list. */
 			break;
 	}
+
 	if (CBF_CMP_EQUAL == rtn) /* Determine results when two lists have a same part. */
 	{
 		if ((NULL != listy && pstaty != listy) && (NULL == listx || pstatx == listx))
 			return CBF_CMP_LT;
+
 		if ((NULL != listx && pstatx != listx) && (NULL == listy || pstaty == listy))
 			return CBF_CMP_GT;
 	}
@@ -408,13 +427,13 @@ int strCompareLinkedListSC(LIST_S listx, LIST_S listy, CBF_COMPARE cbfcmp)
 P_NODE_S strSearchDataLinkedListSC(LIST_S list, const void * pitem, CBF_COMPARE cbfmch)
 {
 	FindingInfo fi;
-	
+
 	fi.result = NULL;
 	fi.pitem  = pitem;
 	fi.cbfmch = cbfmch;
 	fi.ntp    = ENT_SINGLE;
 	strTraverseLinkedListSC_X(list, NULL, _strCBFCompareNodeDataSD, (size_t)&fi);
-	
+
 	return (P_NODE_S)fi.result;
 }
 
@@ -434,11 +453,14 @@ P_NODE_S strLocatePreviousItemSC(LIST_S list, P_NODE_S pnode)
 	{
 		REGISTER P_NODE_S pcur = list;
 		REGISTER P_NODE_S ptmp = NULL;
+
 		while (NULL != pcur)
 		{
 			if (pcur->pnode == pnode)
 				return pcur;
+
 			pcur = pcur->pnode;
+
 			if (pnode == pcur) /* Circular list. */
 				break;
 			else
@@ -465,7 +487,8 @@ P_NODE_S strLocateLastItemSC(LIST_S list)
 {
 	REGISTER P_NODE_S plast = list;
 	REGISTER P_NODE_S ptemp = NULL;
-	if (SV_ASSERT(NULL != list))
+
+	if (NULL != list)
 	{
 		while ((NULL != plast->pnode) && (list != plast->pnode))
 		{
@@ -556,7 +579,9 @@ P_NODE_S strLocateItemSC_N(P_NODE_S pnode, size_t incmtl)
  */
 void strInsertItemLinkedListSC(P_LIST_S plist, P_NODE_S pdest, P_NODE_S pnode, bool bafter)
 {
-	if (NULL != pdest && NULL != pnode)
+	if (NULL == *plist)
+		*plist = pnode;
+	else if (NULL != pdest && NULL != pnode)
 	{
 		if (bafter)
 		{	/* Locate tail in pnode headed linked list. */
@@ -595,12 +620,12 @@ P_NODE_S strRemoveItemLinkedListSC(P_LIST_S plist, P_NODE_S pnode)
 	if (SV_ASSERT(NULL != plist && NULL != *plist))
 	{
 		REGISTER P_NODE_S prev = strLocatePreviousItemSC(*plist, pnode);
-		
+
 		if (NULL != prev)
 			prev->pnode = pnode->pnode;
 		else
 			*plist = pnode->pnode;
-		
+
 		return pnode;
 	}
 	return NULL;
@@ -665,7 +690,7 @@ void strSwapNodeItemLinkedListSC(P_NODE_S pnodex, P_NODE_S pnodey)
  *      phead Pointer to the first node of the single linked list to be sorted.
  *     cbfcmp Pointer to a function that compares two elements in nodes.
  *            Please refer to the type definition CBF_COMPARE in svdef.h.
- * Return value:  This function would return a new header for sorted single linked list. 
+ * Return value:  This function would return a new header for sorted single linked list.
  * Caution:       This function can not sort circular single linked list.
  *                The time complexity of quick sort may deteriorate to O(n^2).
  *                Furthermore, quick sort is not stable.
@@ -708,7 +733,7 @@ LIST_S strQuickSortLinkedListS(LIST_S phead, CBF_COMPARE cbfcmp)
 		ptemp = pleft;
 		while (NULL != ptemp->pnode)
 			ptemp = ptemp->pnode;
-		
+
 		ptemp->pnode = pivot;
 
 		return pleft;
@@ -743,11 +768,12 @@ int strTraverseLinkedListDC_R(LIST_D list, P_NODE_D pnil, CBF_TRAVERSE cbftvs, s
 		{
 			if (NULL == pnil)
 				pnil = list;
+
 			if (brev)
 			{
 				if (CBF_CONTINUE != strTraverseLinkedListDC_R(list->ppnode[PREV], pnil, cbftvs, param, brev))
 					return CBF_TERMINATE;
-				
+
 				if (NULL != cbftvs && CBF_CONTINUE != cbftvs(list, param))
 					return CBF_TERMINATE;
 			}
@@ -755,7 +781,7 @@ int strTraverseLinkedListDC_R(LIST_D list, P_NODE_D pnil, CBF_TRAVERSE cbftvs, s
 			{
 				if (CBF_CONTINUE != strTraverseLinkedListDC_R(list->ppnode[NEXT], pnil, cbftvs, param, brev))
 					return CBF_TERMINATE;
-				
+
 				if (NULL != cbftvs && CBF_CONTINUE != cbftvs(list, param))
 					return CBF_TERMINATE;
 			}
@@ -789,10 +815,10 @@ int strTraverseLinkedListDC_A(LIST_D list, P_NODE_D pnil, CBF_TRAVERSE cbftvs, s
 		{
 			if (NULL == pnil)
 				pnil = list;
-			
+
 			if (NULL != cbftvs && CBF_CONTINUE != cbftvs(list, param))
 				return CBF_TERMINATE;
-			
+
 			return strTraverseLinkedListDC_A(brev ? list->ppnode[PREV] : list->ppnode[NEXT], pnil, cbftvs, param, brev);
 		}
 	}
@@ -819,6 +845,7 @@ int strTraverseLinkedListDC_A(LIST_D list, P_NODE_D pnil, CBF_TRAVERSE cbftvs, s
 int strTraverseLinkedListDC_N(LIST_D list, P_NODE_D pnil, CBF_TRAVERSE cbftvs, size_t param, bool brev)
 {
 	REGISTER P_NODE_D pcur;
+
 	for (pcur = list; NULL != pcur; pcur = brev ? pcur->ppnode[PREV] : pcur->ppnode[NEXT])
 	{	/* Break at the header of a circular list. */
 		if (NULL != pnil && pcur == list)
@@ -828,10 +855,10 @@ int strTraverseLinkedListDC_N(LIST_D list, P_NODE_D pnil, CBF_TRAVERSE cbftvs, s
 		 */
 		if (pnil == pcur)
 			break;
-		
+
 		if (NULL != cbftvs && CBF_CONTINUE != cbftvs(pcur, param))
 			return CBF_TERMINATE;
-		
+
 		pnil = pcur;
 	}
 	return CBF_CONTINUE;
@@ -866,6 +893,7 @@ void strFreeLinkedListDC(P_LIST_D plist, bool brev)
 	 * to free nodes from tail to head faster.
 	 */
 	REGISTER P_NODE_D pcur = *plist, phed = pcur, pnil = NULL, ptmp;
+
 	while (NULL != pcur)
 	{	/* Break at the header of a circular list. */
 		if (NULL != pnil && pcur == phed)
@@ -875,6 +903,7 @@ void strFreeLinkedListDC(P_LIST_D plist, bool brev)
 		 */
 		if (pnil == pcur)
 			break;
+
 		ptmp = brev ? pcur->ppnode[PREV] : pcur->ppnode[NEXT];
 		pnil = pcur;
 		strDeleteNodeD(pcur);
@@ -891,8 +920,10 @@ void strFreeLinkedListDC(P_LIST_D plist, bool brev)
 P_LIST_D strCreateLinkedListDC(void)
 {
 	REGISTER P_LIST_D plist = (P_LIST_D) malloc(sizeof(LIST_D));
+
 	if (NULL != plist)
 		strInitLinkedListDC(plist);
+
 	return plist;
 }
 
@@ -950,6 +981,7 @@ P_NODE_D strCopyLinkedListDC(LIST_D psrc, size_t size, bool brev)
 	REGISTER P_NODE_D pnew = NULL;
 	REGISTER P_NODE_D pdst = NULL;
 	P_NODE_D prtn = NULL;
+
 	while (NULL != pcur)
 	{
 		if (NULL == (pnew = strCreateNodeD(pcur->pdata, size)))
@@ -957,8 +989,10 @@ P_NODE_D strCopyLinkedListDC(LIST_D psrc, size_t size, bool brev)
 			strFreeLinkedListDC(&prtn, brev);
 			return NULL;
 		}
+
 		if (NULL == prtn)
 			prtn = pnew;
+
 		if (NULL != pdst)
 		{
 			if (brev)
@@ -972,11 +1006,11 @@ P_NODE_D strCopyLinkedListDC(LIST_D psrc, size_t size, bool brev)
 				pnew->ppnode[PREV] = pdst;
 			}
 		}
+
 		pdst = pnew;
-		if (brev)
-			pcur = pcur->ppnode[PREV];
-		else
-			pcur = pcur->ppnode[NEXT];
+
+		pcur = brev ? pcur->ppnode[PREV] : pcur->ppnode[NEXT];
+
 		if (psrc == pcur) /* Circular list. */
 		{
 			bClr = true;
@@ -991,6 +1025,7 @@ P_NODE_D strCopyLinkedListDC(LIST_D psrc, size_t size, bool brev)
 			ptmp = pcur;
 		}
 	}
+
 	if (bClr) /* If the list is a circular list, restore it in the copy. */
 	{
 		if (brev)
@@ -1034,16 +1069,21 @@ int strCompareLinkedListDC(LIST_D listx, LIST_D listy, CBF_COMPARE cbfcmp, bool 
 	REGISTER int rtn = CBF_CMP_EQUAL;
 	REGISTER P_NODE_D pstatx = listx;
 	REGISTER P_NODE_D pstaty = listy;
+
 	if (listx == listy)
 		return CBF_CMP_EQUAL;
+
 	if (NULL == listx)
 		return CBF_CMP_LT;
+
 	if (NULL == listy)
 		return CBF_CMP_GT;
+
 	while (NULL != listx && NULL != listy)
 	{
 		if (CBF_CMP_EQUAL != (rtn = cbfcmp(listx->pdata, listy->pdata)))
 			return rtn;
+
 		if (brev)
 		{
 			listx = listx->ppnode[PREV];
@@ -1054,13 +1094,16 @@ int strCompareLinkedListDC(LIST_D listx, LIST_D listy, CBF_COMPARE cbfcmp, bool 
 			listx = listx->ppnode[NEXT];
 			listy = listy->ppnode[NEXT];
 		}
+
 		if (pstatx == listx || pstaty == listy) /* Circular list. */
 			break;
 	}
+
 	if (CBF_CMP_EQUAL == rtn) /* Determine results when two lists have a same part. */
 	{
 		if ((NULL != listy && pstaty != listy) && (NULL == listx || pstatx == listx))
 			return CBF_CMP_LT;
+
 		if ((NULL != listx && pstatx != listx) && (NULL == listy || pstaty == listy))
 			return CBF_CMP_GT;
 	}
@@ -1084,13 +1127,13 @@ int strCompareLinkedListDC(LIST_D listx, LIST_D listy, CBF_COMPARE cbfcmp, bool 
 P_NODE_D strSearchDataLinkedListDC(LIST_D list, const void * pitem, CBF_COMPARE cbfmch, bool brev)
 {
 	FindingInfo fi;
-	
+
 	fi.result = NULL;
 	fi.pitem  = pitem;
 	fi.cbfmch = cbfmch;
 	fi.ntp    = ENT_DOUBLE;
 	strTraverseLinkedListDC_X(list, NULL, _strCBFCompareNodeDataSD, (size_t)&fi, brev);
-	
+
 	return (P_NODE_D)fi.result;
 }
 
@@ -1176,6 +1219,7 @@ P_NODE_D strInsertItemLinkedListDC(P_NODE_D pdest, P_NODE_D pnode, bool bafter)
 	{
 		REGISTER P_NODE_D ptemp = NULL;
 		REGISTER P_NODE_D plast = pnode;
+
 		/* Locate tail in pnode. */
 		while (NULL != plast->ppnode[NEXT])
 		{
@@ -1185,25 +1229,32 @@ P_NODE_D strInsertItemLinkedListDC(P_NODE_D pdest, P_NODE_D pnode, bool bafter)
 			 */
 			if (ptemp == plast)
 				break;
+
 			ptemp = plast;
 		}
+
 		if (bafter)
 		{
 			if (NULL != pdest)
 			{
 				plast->ppnode[NEXT] = pdest->ppnode[NEXT];
+
 				if (NULL != pdest->ppnode[NEXT])
 					pdest->ppnode[NEXT]->ppnode[PREV] = plast;
+
 				pdest->ppnode[NEXT] = pnode;
 				pnode->ppnode[PREV] = pdest;
+
 				return pdest;
 			}
 		}
 		else /* Before. */
 		{
 			plast->ppnode[NEXT] = pdest;
+
 			if (NULL != (pnode->ppnode[PREV] = pdest->ppnode[PREV]))
 				pdest->ppnode[PREV]->ppnode[NEXT] = pnode;
+
 			pdest->ppnode[PREV] = plast;
 		}
 	}
@@ -1226,12 +1277,12 @@ P_NODE_D strRemoveItemLinkedListDC(P_NODE_D pnode)
 {
 	if (NULL != pnode->ppnode[PREV])
 		pnode->ppnode[PREV]->ppnode[NEXT] = pnode->ppnode[NEXT];
-	
+
 	if (NULL != pnode->ppnode[NEXT])
 		pnode->ppnode[NEXT]->ppnode[PREV] = pnode->ppnode[PREV];
-	
+
 	pnode->ppnode[PREV] = pnode->ppnode[NEXT] = NULL;
-	
+
 	return pnode;
 }
 
@@ -1270,6 +1321,7 @@ void * strIsCircularLinkedListSD(void * pfirst, NodeType ntp, bool brev)
 #define _P2P_NODE_D(pnode) ((P_NODE_D) (pnode)) /* Cast a pointer to P_NODE_D. */
 	REGISTER void * plast = pfirst;
 	REGISTER void * ptemp = NULL;
+
 	if (SV_ASSERT(NULL != pfirst && (ENT_SINGLE == ntp || ENT_DOUBLE == ntp)))
 	{
 		while
@@ -1283,7 +1335,7 @@ void * strIsCircularLinkedListSD(void * pfirst, NodeType ntp, bool brev)
 			)
 		)
 		{
-			plast = 
+			plast =
 			(
 				ENT_SINGLE == ntp ?
 				(void *) _P2P_NODE_S(plast)->pnode :
@@ -1296,11 +1348,13 @@ void * strIsCircularLinkedListSD(void * pfirst, NodeType ntp, bool brev)
 			);
 			if (ptemp == plast) /* Prevent function from a dead loop. */
 				break;
+
 			ptemp = plast;
 		}
 	}
 	else
 		return NULL;
+
 	if
 	(
 		(
@@ -1347,26 +1401,26 @@ bool strSwapNodeContentLinkedListSDC(void * pnodex, size_t sizex, NodeType ntpx,
 	if (SV_ASSERT(pnodex != pnodey))
 	{
 		REGISTER PUCHAR * ppdatax, * ppdatay;
-		
+
 		switch (ntpx)
 		{
 		case ENT_SINGLE: ppdatax = &((P_NODE_S)pnodex)->pdata; break;
 		case ENT_DOUBLE: ppdatax = &((P_NODE_D)pnodex)->pdata; break;
 		default: return false;
 		}
-		
+
 		switch (ntpy)
 		{
 		case ENT_SINGLE: ppdatay = &((P_NODE_S)pnodey)->pdata; break;
 		case ENT_DOUBLE: ppdatay = &((P_NODE_D)pnodey)->pdata; break;
 		default: return false;
 		}
-		
+
 		if (*ppdatax == *ppdatay)
 			return false;
-		
+
 		memcpy(pbuf, *ppdatax, sizex);              /* t = a; */
-		
+
 		if (sizex == sizey)
 		{
 			memmove(*ppdatax, *ppdatay, sizey);     /* a = b; */
@@ -1375,7 +1429,7 @@ bool strSwapNodeContentLinkedListSDC(void * pnodex, size_t sizex, NodeType ntpx,
 		else
 		{
 			REGISTER PUCHAR pnew;
-			
+
 			if (NULL != (pnew = (PUCHAR) realloc(*ppdatax, sizey)))
 			{
 				*ppdatax = pnew;
@@ -1383,7 +1437,7 @@ bool strSwapNodeContentLinkedListSDC(void * pnodex, size_t sizex, NodeType ntpx,
 			}
 			else
 				return false;
-			
+
 			if (NULL != (pnew = (PUCHAR) realloc(*ppdatay, sizex)))
 			{
 				*ppdatay = pnew;
@@ -1518,11 +1572,11 @@ void * strMergeSortLinkedListSDC(void * list, bool bcircular, NodeType ntp, CBF_
 						NEXT[(void **)tail] = e;
 					else
 						list = e;
-					
+
 					/* Maintain reverse pointers in a doubly linked list. */
 					if (ENT_DOUBLE == ntp)
 						PREV[(void **)e] = tail;
-					
+
 					tail = e;
 				}
 

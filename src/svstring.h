@@ -2,7 +2,7 @@
  * Name:        svstring.h
  * Description: Strings interface.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0306170921Y1222261611L00549
+ * File ID:     0306170921Y1223261100L00555
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -53,6 +53,9 @@ typedef struct st_NODE_S {
 	PUCHAR pdata;
 } NODE_S, * P_NODE_S;
 
+/* A common macro is used to cast an arbitrary pointer to P_NODE_S. */
+#define P2P_NODE_S(pnode) ((P_NODE_S) (pnode))
+
 /* Single pointer linked list. */
 typedef P_NODE_S LIST_S, * P_LIST_S;
 
@@ -61,6 +64,9 @@ typedef struct st_NODE_D {
 	struct st_NODE_D * ppnode[2];
 	PUCHAR pdata;
 } NODE_D, * P_NODE_D;
+
+/* A common macro is used to cast an arbitrary pointer to P_NODE_D. */
+#define P2P_NODE_D(pnode) ((P_NODE_D) (pnode))
 
 /* Double pointer linked list. */
 typedef P_NODE_D LIST_D, * P_LIST_D;

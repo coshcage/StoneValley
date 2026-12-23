@@ -210,7 +210,7 @@ P_BSTNODE treCopyBST(P_BSTNODE proot, size_t size)
  *                NULL indicates function cannot find the data that pitem pointed.
  * Caution:       Address of proot Must Be Allocated first.
  * Tip:           Turn tail recursive optimization of your compiler on to accelerate the execution speed of this function.
- *                Otherwize, choose function treBSTFindData_N for a better performance.
+ *                Otherwise, choose function treBSTFindData_N for a better performance.
  */
 P_BSTNODE treBSTFindData_R(P_BSTNODE proot, const void * pitem, CBF_COMPARE cbfcmp)
 {

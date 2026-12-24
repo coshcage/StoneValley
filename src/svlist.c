@@ -2,7 +2,7 @@
  * Name:        svlist.c
  * Description: Linked lists.
  * Author:      cosh.cage#hotmail.com
- * File ID:     0306170948C1223261050L01607
+ * File ID:     0306170948C1223261830L01634
  * License:     LGPLv3
  * Copyright (C) 2017-2026 John Cage
  *
@@ -44,8 +44,8 @@ int _strCBFDeleteNode(void * pitem, size_t param)
 {
 	switch (param)
 	{
-	case ENT_SINGLE: strDeleteNodeS((P_NODE_S)pitem); break;
-	case ENT_DOUBLE: strDeleteNodeD((P_NODE_D)pitem); break;
+	case ENT_SINGLE: strDeleteNodeS(P2P_NODE_S(pitem)); break;
+	case ENT_DOUBLE: strDeleteNodeD(P2P_NODE_D(pitem)); break;
 	default:
 	break;
 	}
@@ -86,8 +86,8 @@ int _strCBFCompareNodeDataSD(void * pitem, size_t param)
 
 	switch (pfi->ntp)
 	{
-	case ENT_SINGLE: pdata = (void *) ((P_NODE_S)pitem)->pdata; break;
-	case ENT_DOUBLE: pdata = (void *) ((P_NODE_D)pitem)->pdata; break;
+	case ENT_SINGLE: pdata = (void *) P2P_NODE_S(pitem)->pdata; break;
+	case ENT_DOUBLE: pdata = (void *) P2P_NODE_D(pitem)->pdata; break;
 	default:
 	return CBF_TERMINATE;
 	}
@@ -434,7 +434,7 @@ P_NODE_S strSearchDataLinkedListSC(LIST_S list, const void * pitem, CBF_COMPARE 
 	fi.ntp    = ENT_SINGLE;
 	strTraverseLinkedListSC_X(list, NULL, _strCBFCompareNodeDataSD, (size_t)&fi);
 
-	return (P_NODE_S)fi.result;
+	return P2P_NODE_S(fi.result);
 }
 
 /* Function name: strLocatePreviousItemSC
@@ -551,14 +551,15 @@ P_NODE_S strLocateItemSC_N(P_NODE_S pnode, size_t incmtl)
  *      pnode Pointer to a single link node that you want to insert.
  *     bafter Input true  to insert pnode after  pdest.
  *            Input false to insert pnode before pdest.
- * Return value:  N/A.
+ * Return value:  If insertion succeeded, function would return a same pointer as pnode pointed.
+ *                NULL would be returned, if function could not insert pnode into list.
  * Tip:           No dead cycles for circular linked lists.
  *                Here is an example to load two plasmids:
  *                <test.c>
  *                #include <stdio.h>
  *                #include "svstring.h"
  *                int print(void * pitem, size_t param) {
- *                    DISUSE(param); printf("%c ", *(char *)((P_NODE_S)pitem)->pdata);
+ *                    DISUSE(param); printf("%c ", *(char *)P2P_NODE_S(pitem)->pdata);
  *                    return CBF_CONTINUE;
  *                }
  *                int main() {
@@ -576,11 +577,38 @@ P_NODE_S strLocateItemSC_N(P_NODE_S pnode, size_t incmtl)
  *                    strTraverseLinkedListSC_N(h, NULL, print, 0); // Print 1 2 3 4 5 6 7.
  *                    printf("\n"); strFreeLinkedListSC(&h); return 0;
  *                }
+ *                Here is another example to build a single list in a loop quickly and sequentially.
+ *                <test2.c>
+ *                #include <stdio.h>
+ *                #include "svstring.h"
+ *                #define NUM 10
+ *                #define DENT 5
+ *                int cbftvs_print(void * pitem, size_t param) {
+ *                    DISUSE(param); printf("% 2d ", *(int *)P2P_NODE_S(pitem)->pdata);
+ *                    return CBF_CONTINUE;
+ *                }
+ *                int main() {
+ *                    int i = 0;
+ *                    P_NODE_S t, u = NULL;
+ *                    P_LIST_S p = strCreateLinkedListSC();
+ *                    strInsertItemLinkedListSC(p, strLocateLastItemSC(*p), t = strCreateNodeS(&i, sizeof i), false);
+ *                    for (i = 1; i < NUM; ++i) {
+ *                        strInsertItemLinkedListSC(p, strLocateLastItemSC(*p), t = strCreateNodeS(&i, sizeof i), true);
+ *                        if (DENT == i)
+ *                            u = t;
+ *                    }
+ *                    i = -1; printf("=%d\n", *(int *)P2P_NODE_S(strInsertItemLinkedListSC(p, u, t = strCreateNodeS(&i, sizeof i), false))->pdata);
+ *                    strTraverseLinkedListSC_A(*p, u, cbftvs_print, 0);    printf("\n=\n"); // Print  0  1  2  3  4 -1
+ *                    strTraverseLinkedListSC_N(*p, NULL, cbftvs_print, 0); printf("\n=\n"); // Print  0  1  2  3  4 -1  5  6  7  8  9
+ *                    strTraverseLinkedListSC_R(*p, u, cbftvs_print, 0);    printf("\n=\n"); // Print -1  4  3  2  1  0
+ *                    strDeleteLinkedListSC(p);
+ *                    return 0;
+ *                }
  */
-void strInsertItemLinkedListSC(P_LIST_S plist, P_NODE_S pdest, P_NODE_S pnode, bool bafter)
+P_NODE_S strInsertItemLinkedListSC(P_LIST_S plist, P_NODE_S pdest, P_NODE_S pnode, bool bafter)
 {
 	if (NULL == *plist)
-		*plist = pnode;
+		return *plist = pnode;
 	else if (NULL != pdest && NULL != pnode)
 	{
 		if (bafter)
@@ -589,18 +617,21 @@ void strInsertItemLinkedListSC(P_LIST_S plist, P_NODE_S pdest, P_NODE_S pnode, b
 			plast->pnode = pdest->pnode;
 			pdest->pnode = pnode;
 		}
-		else if (NULL != plist)
+		else
 		{
 			REGISTER P_NODE_S pr = strLocatePreviousItemSC(*plist, pdest);
+
 			if (NULL != pr)
-				strInsertItemLinkedListSC(NULL, pr, pnode, true);
+				strInsertItemLinkedListSC(plist, pr, pnode, true);
 			else
 			{
 				*plist = pnode;
-				strInsertItemLinkedListSC(NULL, strLocateLastItemSC(pnode), pdest, true);
+				strInsertItemLinkedListSC(plist, strLocateLastItemSC(pnode), pdest, true);
 			}
 		}
+		return pnode;
 	}
+	return NULL;
 }
 
 /* Function name: strRemoveItemLinkedListSC
@@ -1134,7 +1165,7 @@ P_NODE_D strSearchDataLinkedListDC(LIST_D list, const void * pitem, CBF_COMPARE 
 	fi.ntp    = ENT_DOUBLE;
 	strTraverseLinkedListDC_X(list, NULL, _strCBFCompareNodeDataSD, (size_t)&fi, brev);
 
-	return (P_NODE_D)fi.result;
+	return P2P_NODE_D(fi.result);
 }
 
 /* Function name: strLocateItemDC_R
@@ -1317,8 +1348,6 @@ void strSwapNodeItemLinkedListDC(P_NODE_D pnodex, P_NODE_D pnodey)
  */
 void * strIsCircularLinkedListSD(void * pfirst, NodeType ntp, bool brev)
 {	/* Unfortunately, the pursuing of interchangeability made this function difficult to read. */
-#define _P2P_NODE_S(pnode) ((P_NODE_S) (pnode)) /* Cast a pointer to P_NODE_S. */
-#define _P2P_NODE_D(pnode) ((P_NODE_D) (pnode)) /* Cast a pointer to P_NODE_D. */
 	REGISTER void * plast = pfirst;
 	REGISTER void * ptemp = NULL;
 
@@ -1327,23 +1356,23 @@ void * strIsCircularLinkedListSD(void * pfirst, NodeType ntp, bool brev)
 		while
 		(
 			(ENT_SINGLE == ntp) ?
-			(NULL != _P2P_NODE_S(plast)->pnode && pfirst != _P2P_NODE_S(plast)->pnode) :
+			(NULL != P2P_NODE_S(plast)->pnode && pfirst != P2P_NODE_S(plast)->pnode) :
 			(
 				brev ?
-				(NULL != _P2P_NODE_D(plast)->ppnode[PREV] && pfirst != _P2P_NODE_D(plast)->ppnode[PREV]) :
-				(NULL != _P2P_NODE_D(plast)->ppnode[NEXT] && pfirst != _P2P_NODE_D(plast)->ppnode[NEXT])
+				(NULL != P2P_NODE_D(plast)->ppnode[PREV] && pfirst != P2P_NODE_D(plast)->ppnode[PREV]) :
+				(NULL != P2P_NODE_D(plast)->ppnode[NEXT] && pfirst != P2P_NODE_D(plast)->ppnode[NEXT])
 			)
 		)
 		{
 			plast =
 			(
 				ENT_SINGLE == ntp ?
-				(void *) _P2P_NODE_S(plast)->pnode :
+				(void *) P2P_NODE_S(plast)->pnode :
 				(void *)
 				(
 					brev ?
-					_P2P_NODE_D(plast)->ppnode[PREV] :
-					_P2P_NODE_D(plast)->ppnode[NEXT]
+					P2P_NODE_D(plast)->ppnode[PREV] :
+					P2P_NODE_D(plast)->ppnode[NEXT]
 				)
 			);
 			if (ptemp == plast) /* Prevent function from a dead loop. */
@@ -1359,12 +1388,12 @@ void * strIsCircularLinkedListSD(void * pfirst, NodeType ntp, bool brev)
 	(
 		(
 			(ENT_SINGLE == ntp) ?
-			(void *) (_P2P_NODE_S(plast)->pnode) :
+			(void *) (P2P_NODE_S(plast)->pnode) :
 			(void *)
 			(
 				brev ?
-				(void *) (_P2P_NODE_D(plast)->ppnode[PREV]) :
-				(void *) (_P2P_NODE_D(plast)->ppnode[NEXT])
+				(void *) (P2P_NODE_D(plast)->ppnode[PREV]) :
+				(void *) (P2P_NODE_D(plast)->ppnode[NEXT])
 			)
 		)
 		== pfirst
@@ -1372,8 +1401,6 @@ void * strIsCircularLinkedListSD(void * pfirst, NodeType ntp, bool brev)
 		return plast;
 	else
 		return NULL;
-#undef _P2P_NODE_S
-#undef _P2P_NODE_D
 }
 
 /* Function name: strSwapNodeContentLinkedListSDC
@@ -1404,15 +1431,15 @@ bool strSwapNodeContentLinkedListSDC(void * pnodex, size_t sizex, NodeType ntpx,
 
 		switch (ntpx)
 		{
-		case ENT_SINGLE: ppdatax = &((P_NODE_S)pnodex)->pdata; break;
-		case ENT_DOUBLE: ppdatax = &((P_NODE_D)pnodex)->pdata; break;
+		case ENT_SINGLE: ppdatax = &P2P_NODE_S(pnodex)->pdata; break;
+		case ENT_DOUBLE: ppdatax = &P2P_NODE_D(pnodex)->pdata; break;
 		default: return false;
 		}
 
 		switch (ntpy)
 		{
-		case ENT_SINGLE: ppdatay = &((P_NODE_S)pnodey)->pdata; break;
-		case ENT_DOUBLE: ppdatay = &((P_NODE_D)pnodey)->pdata; break;
+		case ENT_SINGLE: ppdatay = &P2P_NODE_S(pnodey)->pdata; break;
+		case ENT_DOUBLE: ppdatay = &P2P_NODE_D(pnodey)->pdata; break;
 		default: return false;
 		}
 
@@ -1535,16 +1562,16 @@ void * strMergeSortLinkedListSDC(void * list, bool bcircular, NodeType ntp, CBF_
 							px = (void *)
 							(
 								ENT_DOUBLE != ntp ?
-								((P_NODE_S)p)->pdata :
-								((P_NODE_D)p)->pdata
+								P2P_NODE_S(p)->pdata :
+								P2P_NODE_D(p)->pdata
 							)
 						),
 						(
 							py = (void *)
 							(
 								ENT_DOUBLE != ntp ?
-								((P_NODE_S)q)->pdata :
-								((P_NODE_D)q)->pdata
+								P2P_NODE_S(q)->pdata :
+								P2P_NODE_D(q)->pdata
 							)
 						),
 						cbfcmp(px, py) <= 0

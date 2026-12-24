@@ -772,7 +772,7 @@ LIST_S strQuickSortLinkedListS(LIST_S phead, CBF_COMPARE cbfcmp)
 	return NULL;
 }
 
-/* The section for double-pointer-node linked list began bellow.  */
+/* The section for double-pointer-node linked list began bellow. */
 
 /* Function name: strTraverseLinkedListDC_R
  * Description:   Recursively traverse a double-pointer-node linked-list form tail to head.
